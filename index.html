@@ -187,7 +187,7 @@
       width: 78%;
       max-width: 310px;
       aspect-ratio: 3 / 4;
-      max-height: 50vh;
+      max-height: 48vh;
       border-radius: 24px;
       position: relative;
       transition: all 0.35s var(--spring);
@@ -209,6 +209,9 @@
       transition: border-color 0.25s;
     }
     .reticle.scanning .corner { border-color: #FFD60A; }
+    .reticle.miss-warn .corner { border-color: var(--ios-orange); }
+    .reticle.miss-error .corner { border-color: var(--ios-red); }
+
     .c-tl { top: -2px; left: -2px; border-top-width: 4px; border-left-width: 4px; border-top-left-radius: 22px; }
     .c-tr { top: -2px; right: -2px; border-top-width: 4px; border-right-width: 4px; border-top-right-radius: 22px; }
     .c-bl { bottom: -2px; left: -2px; border-bottom-width: 4px; border-left-width: 4px; border-bottom-left-radius: 22px; }
@@ -235,7 +238,7 @@
     }
 
     .scan-hint {
-      margin-top: 16px;
+      margin-top: 14px;
       padding: 7px 14px;
       border-radius: 999px;
       background: rgba(0, 0, 0, 0.56);
@@ -247,6 +250,125 @@
       text-align: center;
       max-width: 88%;
     }
+
+    /* ================= MINI POP-UP TIDAK TERDETEKSI ================= */
+    .detect-popup {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: calc(var(--safe-bottom) + 184px);
+      z-index: 25;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(26, 26, 30, 0.88);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 0.8px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      color: #fff;
+      opacity: 0;
+      transform: translateY(16px) scale(0.96);
+      pointer-events: none;
+      transition: opacity 0.26s var(--spring), transform 0.32s var(--spring);
+    }
+    .detect-popup.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .detect-popup.pulse {
+      animation: popupPulse 0.32s var(--spring);
+    }
+    @keyframes popupPulse {
+      0% { transform: scale(0.96); }
+      55% { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+
+    .detect-popup.warn {
+      border-color: rgba(255, 149, 0, 0.55);
+    }
+    .detect-popup.error {
+      border-color: rgba(255, 59, 48, 0.58);
+    }
+
+    .dp-icon {
+      flex: 0 0 auto;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 800;
+      margin-top: 1px;
+    }
+    .detect-popup.warn .dp-icon {
+      background: rgba(255, 149, 0, 0.22);
+      color: #FFB340;
+    }
+    .detect-popup.error .dp-icon {
+      background: rgba(255, 59, 48, 0.24);
+      color: #FF6961;
+    }
+
+    .dp-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .dp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .dp-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #fff;
+    }
+    .dp-meta {
+      flex: 0 0 auto;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.85);
+      white-space: nowrap;
+    }
+    .dp-sub {
+      font-size: 12.2px;
+      line-height: 1.38;
+      color: rgba(255, 255, 255, 0.78);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .dp-close {
+      flex: 0 0 auto;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 14px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .dp-close:active { transform: scale(0.9); }
 
     .camera-fallback {
       position: absolute;
@@ -911,6 +1033,19 @@
         <div id="scanHint" class="scan-hint">Arahkan kamera belakang ke sampul depan buku</div>
       </div>
 
+      <!-- Mini Pop-up Status Pemeriksaan (Jika Tidak Terdeteksi / Tidak Ada di DB) -->
+      <div id="detectPopup" class="detect-popup warn" role="status" aria-live="polite">
+        <div id="dpIcon" class="dp-icon">!</div>
+        <div class="dp-body">
+          <div class="dp-top">
+            <div id="dpTitle" class="dp-title">Sudah Dicek • Tidak Terdeteksi</div>
+            <div id="dpMeta" class="dp-meta">Cek #1 • 00:00:00</div>
+          </div>
+          <div id="dpSub" class="dp-sub">Arahkan sampul buku penuh ke dalam kotak.</div>
+        </div>
+        <button class="dp-close" onclick="hideDetectPopup()" aria-label="Tutup">×</button>
+      </div>
+
       <div class="scan-controls">
         <div class="auto-toggle-box">
           <span class="auto-toggle-label">Auto-Scan</span>
@@ -1079,6 +1214,9 @@
       stream: null,
       videoTrack: null,
       autoTimer: null,
+      popupTimer: null,
+      reticleFlashTimer: null,
+      scanCheckCount: 0,
       books: [],
       selectedKoli: 'ALL',
       statusFilter: 'ALL',
@@ -1098,6 +1236,55 @@
       t.classList.add('show');
       clearTimeout(t._timer);
       t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function formatClockNow() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function showDetectPopup({ type = 'warn', title, subtitle, isAuto = false }) {
+      state.scanCheckCount += 1;
+      const popup = document.getElementById('detectPopup');
+      const iconEl = document.getElementById('dpIcon');
+      const titleEl = document.getElementById('dpTitle');
+      const metaEl = document.getElementById('dpMeta');
+      const subEl = document.getElementById('dpSub');
+      const reticle = document.getElementById('reticle');
+
+      popup.classList.remove('warn', 'error', 'pulse');
+      popup.classList.add(type);
+      iconEl.textContent = type === 'error' ? '✕' : '!';
+      titleEl.textContent = title;
+      metaEl.textContent = `Cek #${state.scanCheckCount} • ${formatClockNow()}`;
+      subEl.textContent = subtitle;
+
+      // Trigger animasi halus setiap kali pengecekan baru selesai
+      void popup.offsetWidth;
+      popup.classList.add('show', 'pulse');
+
+      // Kilatan warna singkat di bingkai kamera
+      reticle.classList.remove('miss-warn', 'miss-error');
+      reticle.classList.add(type === 'error' ? 'miss-error' : 'miss-warn');
+      clearTimeout(state.reticleFlashTimer);
+      state.reticleFlashTimer = setTimeout(() => {
+        reticle.classList.remove('miss-warn', 'miss-error');
+      }, 900);
+
+      // Getar ringan sebagai tanda sistem sudah selesai mengecek
+      navigator.vibrate?.(isAuto ? 18 : [25, 35, 25]);
+
+      clearTimeout(state.popupTimer);
+      state.popupTimer = setTimeout(() => {
+        hideDetectPopup();
+      }, 4500);
+    }
+
+    function hideDetectPopup() {
+      clearTimeout(state.popupTimer);
+      const popup = document.getElementById('detectPopup');
+      if (popup) popup.classList.remove('show', 'pulse');
     }
 
     function escapeHtml(str) {
@@ -1120,6 +1307,7 @@
 
       document.getElementById('tabBar').classList.toggle('dark-mode', tab === 'scan');
 
+      if (tab !== 'scan') hideDetectPopup();
       if (tab === 'list') {
         renderKoliChips();
         renderBookList();
@@ -1173,6 +1361,7 @@
 
     function setScanMode(mode) {
       state.scanMode = mode;
+      hideDetectPopup();
       document.getElementById('modeCoverBtn').classList.toggle('active', mode === 'cover');
       document.getElementById('modeBarcodeBtn').classList.toggle('active', mode === 'barcode');
       document.getElementById('reticle').classList.toggle('barcode-mode', mode === 'barcode');
@@ -1244,16 +1433,26 @@
           hint.textContent = 'Membaca barcode ISBN...';
           const code = await detectBarcodeFromVideo(video);
           if (code) {
-            handleIsbnLookup(code);
+            handleIsbnLookup(code, isAuto);
           } else if (!isAuto) {
-            showToast('Barcode belum terbaca, dekatkan kamera');
+            showDetectPopup({
+              type: 'warn',
+              title: 'Sudah Dicek • Barcode Tidak Terbaca',
+              subtitle: 'Dekatkan kamera ke garis barcode ISBN dan pastikan fokus.',
+              isAuto: false
+            });
           }
         } else {
-          hint.textContent = 'Menganalisis sampul dengan AI...';
+          hint.textContent = 'Sedang mengecek sampul dengan AI...';
           await scanCoverWithAI(isAuto);
         }
       } catch (err) {
-        if (!isAuto) showToast('Gagal memindai: ' + err.message);
+        showDetectPopup({
+          type: 'error',
+          title: 'Gagal Mengecek Buku',
+          subtitle: err.message || 'Periksa koneksi internet Anda.',
+          isAuto
+        });
       } finally {
         state.isScanning = false;
         reticle.classList.remove('scanning');
@@ -1292,28 +1491,30 @@
       return null;
     }
 
-    function handleIsbnLookup(rawCode) {
+    function handleIsbnLookup(rawCode, isAuto = false) {
       const clean = normalizeIsbn(rawCode);
       const idx = state.books.findIndex(b => {
         const dbIsbn = normalizeIsbn(b.isbn);
         return dbIsbn && (dbIsbn === clean || dbIsbn.endsWith(clean) || clean.endsWith(dbIsbn));
       });
 
-      navigator.vibrate?.(45);
       if (idx !== -1) {
+        hideDetectPopup();
+        navigator.vibrate?.(45);
         openBookSheet({ matched: true, bookIndex: idx, sourceLabel: `Barcode ISBN (${rawCode})` });
       } else {
-        openBookSheet({
-          matched: false,
-          detectedTitle: `ISBN terbaca: ${rawCode}`,
-          reason: 'Nomor ISBN ini tidak ada di daftar Spreadsheet.'
+        showDetectPopup({
+          type: 'error',
+          title: 'Sudah Dicek • ISBN Tidak Terdaftar',
+          subtitle: `ISBN ${rawCode} tidak ditemukan dalam daftar Spreadsheet.`,
+          isAuto
         });
       }
     }
 
     function openManualIsbnPrompt() {
       const input = prompt('Masukkan nomor ISBN (dengan atau tanpa tanda strip):');
-      if (input && input.trim()) handleIsbnLookup(input.trim());
+      if (input && input.trim()) handleIsbnLookup(input.trim(), false);
     }
 
     async function scanCoverWithAI(isAuto) {
@@ -1333,14 +1534,18 @@
 
       const data = await res.json();
       if (!data.ok) {
-        if (!isAuto) showToast(data.error || 'Gagal analisis AI');
+        showDetectPopup({
+          type: 'error',
+          title: 'Kendala Analisis AI',
+          subtitle: data.error || 'Gagal menghubungi server Apps Script.',
+          isAuto
+        });
         return;
       }
 
-      if (isAuto && !data.isBook) return;
-      navigator.vibrate?.(45);
-
       if (data.matched && data.book) {
+        hideDetectPopup();
+        navigator.vibrate?.(45);
         let idx = state.books.findIndex(b => b.key === data.book.key);
         if (idx === -1) {
           state.books.push(data.book);
@@ -1351,11 +1556,26 @@
           bookIndex: idx,
           sourceLabel: `AI Vision • Kecocokan ${data.confidence || 90}%`
         });
-      } else if (!isAuto || data.detectedTitle) {
-        openBookSheet({
-          matched: false,
-          detectedTitle: data.detectedTitle || 'Sampul belum terbaca jelas',
-          reason: data.reason || 'Judul sampul tidak cocok dengan data di Spreadsheet.'
+        return;
+      }
+
+      // Buku sudah dicek oleh sistem tetapi tidak terdeteksi atau tidak ada di database
+      if (!data.isBook) {
+        showDetectPopup({
+          type: 'warn',
+          title: 'Sudah Dicek • Buku Tidak Terdeteksi',
+          subtitle: 'Sampul belum terlihat jelas. Posisikan penuh dalam bingkai & cukup cahaya.',
+          isAuto
+        });
+      } else {
+        const subText = data.detectedTitle
+          ? `Terbaca "${data.detectedTitle}" — tidak ada di daftar Spreadsheet.`
+          : (data.reason || 'Judul pada sampul tidak cocok dengan data di Spreadsheet.');
+        showDetectPopup({
+          type: 'error',
+          title: 'Sudah Dicek • Tidak Ada di Database',
+          subtitle: subText,
+          isAuto
         });
       }
     }
@@ -1363,6 +1583,7 @@
     // ==================== BOTTOM SHEET ====================
     function openBookSheet(info) {
       state.isSheetOpen = true;
+      hideDetectPopup();
       const content = document.getElementById('sheetContent');
 
       if (info.matched && info.bookIndex !== undefined) {
@@ -1423,25 +1644,6 @@
               : `<button id="confirmBtn" class="ios-primary-btn secondary" onclick="confirmBookByIndex(${info.bookIndex}, 'BELUM', false)">Batalkan Status Ada</button>`
             }
             <button class="ios-primary-btn secondary" onclick="closeSheet()">Pindai Buku Berikutnya</button>
-          </div>
-        `;
-      } else {
-        content.innerHTML = `
-          <div class="sheet-badge-row">
-            <span class="match-badge miss">✕ Tidak Ditemukan</span>
-          </div>
-          <div class="detail-card">
-            <div>
-              <div class="detail-label">Terbaca di Sampul</div>
-              <div class="detail-value">${escapeHtml(info.detectedTitle || '-')}</div>
-            </div>
-            <div>
-              <div class="detail-label">Keterangan</div>
-              <div class="detail-value sub">${escapeHtml(info.reason || 'Data buku tidak ada dalam list Spreadsheet.')}</div>
-            </div>
-          </div>
-          <div class="sheet-actions">
-            <button class="ios-primary-btn" onclick="closeSheet()">Coba Pindai Ulang</button>
           </div>
         `;
       }
