@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PerpusScan" />
+  <title>PerpusScan — Cek Buku Perpustakaan</title>
+  <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js" defer></script>
+  <style>
+    :root {
+      --ios-bg: #F2F2F7;
+      --ios-card: #FFFFFF;
+      --ios-blue: #007AFF;
+      --ios-green: #34C759;
+      --ios-orange: #FF9500;
+      --ios-red: #FF3B30;
+      --ios-text: #000000;
+      --ios-secondary: #8E8E93;
+      --ios-sep: rgba(60, 60, 67, 0.12);
+      --glass-dark: rgba(24, 24, 28, 0.62);
+      --spring: cubic-bezier(0.32, 0.72, 0, 1);
+      --safe-top: env(safe-area-inset-top, 16px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: #000;
+      color: var(--ios-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      background: var(--ios-bg);
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0,0,0,0.45);
+    }
+
+    .view {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .view.active {
+      display: flex;
+      animation: fadeView 0.28s var(--spring);
+    }
+    @keyframes fadeView {
+      from { opacity: 0; transform: scale(0.985); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* ================= SCANNER VIEW ================= */
+    #view-scan {
+      background: #000;
+      color: #fff;
+    }
+
+    #cameraVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #111;
+    }
+
+    .scan-top-hud {
+      position: relative;
+      z-index: 10;
+      padding: calc(var(--safe-top) + 12px) 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.68), rgba(0,0,0,0));
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--glass-dark);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 0.5px solid rgba(255,255,255,0.18);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ios-green);
+      box-shadow: 0 0 8px var(--ios-green);
+    }
+    .dot.warn { background: var(--ios-orange); box-shadow: 0 0 8px var(--ios-orange); }
+    .dot.err { background: var(--ios-red); box-shadow: 0 0 8px var(--ios-red); }
+
+    .icon-glass-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 0.5px solid rgba(255,255,255,0.2);
+      background: var(--glass-dark);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s var(--spring), background 0.2s;
+    }
+    .icon-glass-btn:active { transform: scale(0.9); }
+    .icon-glass-btn.on { background: rgba(255, 214, 10, 0.92); color: #000; }
+
+    .seg-dark {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 3px;
+      border-radius: 12px;
+      background: rgba(20, 20, 24, 0.65);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 0.5px solid rgba(255,255,255,0.16);
+    }
+    .seg-dark button {
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.75);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.25s var(--spring);
+    }
+    .seg-dark button.active {
+      background: rgba(255,255,255,0.22);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+
+    .viewfinder-wrap {
+      flex: 1;
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: none;
+    }
+
+    .reticle {
+      width: 78%;
+      max-width: 310px;
+      aspect-ratio: 3 / 4;
+      max-height: 50vh;
+      border-radius: 24px;
+      position: relative;
+      transition: all 0.35s var(--spring);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.28);
+    }
+    .reticle.barcode-mode {
+      aspect-ratio: 16 / 7;
+      max-height: 150px;
+      border-radius: 18px;
+    }
+
+    .corner {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-color: rgba(255,255,255,0.92);
+      border-style: solid;
+      border-width: 0;
+      transition: border-color 0.25s;
+    }
+    .reticle.scanning .corner { border-color: #FFD60A; }
+    .c-tl { top: -2px; left: -2px; border-top-width: 4px; border-left-width: 4px; border-top-left-radius: 22px; }
+    .c-tr { top: -2px; right: -2px; border-top-width: 4px; border-right-width: 4px; border-top-right-radius: 22px; }
+    .c-bl { bottom: -2px; left: -2px; border-bottom-width: 4px; border-left-width: 4px; border-bottom-left-radius: 22px; }
+    .c-br { bottom: -2px; right: -2px; border-bottom-width: 4px; border-right-width: 4px; border-bottom-right-radius: 22px; }
+
+    .scan-laser {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      height: 2.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #0A84FF, #5AC8FA, #0A84FF, transparent);
+      box-shadow: 0 0 14px #0A84FF;
+      opacity: 0;
+      top: 10%;
+    }
+    .reticle.scanning .scan-laser {
+      opacity: 1;
+      animation: scanSweep 1.5s ease-in-out infinite alternate;
+    }
+    @keyframes scanSweep {
+      from { top: 8%; }
+      to { top: 90%; }
+    }
+
+    .scan-hint {
+      margin-top: 16px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.92);
+      text-align: center;
+      max-width: 88%;
+    }
+
+    .camera-fallback {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      text-align: center;
+      background: #141416;
+      gap: 14px;
+    }
+    .camera-fallback.show { display: flex; }
+
+    .scan-controls {
+      position: relative;
+      z-index: 10;
+      padding: 12px 20px calc(var(--safe-bottom) + 86px);
+      background: linear-gradient(to top, rgba(0,0,0,0.82) 30%, rgba(0,0,0,0));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .auto-toggle-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      min-width: 96px;
+    }
+    .auto-toggle-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.8);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .ios-switch {
+      position: relative;
+      display: inline-block;
+      width: 51px;
+      height: 31px;
+      cursor: pointer;
+    }
+    .ios-switch input { opacity: 0; width: 0; height: 0; }
+    .ios-slider {
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.28);
+      border-radius: 31px;
+      transition: background 0.25s var(--spring);
+    }
+    .ios-slider::before {
+      content: "";
+      position: absolute;
+      height: 27px;
+      width: 27px;
+      left: 2px;
+      bottom: 2px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.25);
+      transition: transform 0.28s var(--spring);
+    }
+    .ios-switch input:checked + .ios-slider { background: var(--ios-green); }
+    .ios-switch input:checked + .ios-slider::before { transform: translateX(20px); }
+
+    .shutter-outer {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      padding: 4px;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s var(--spring);
+    }
+    .shutter-outer:active { transform: scale(0.92); }
+    .shutter-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #fff;
+      transition: background 0.2s, transform 0.2s, border-radius 0.2s;
+    }
+    .shutter-outer.busy .shutter-inner {
+      background: #FFD60A;
+      transform: scale(0.72);
+      border-radius: 16px;
+    }
+
+    .right-control-slot {
+      min-width: 96px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .mini-pill-btn {
+      padding: 9px 13px;
+      border-radius: 14px;
+      border: 0.5px solid rgba(255,255,255,0.22);
+      background: var(--glass-dark);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-pill-btn:active { transform: scale(0.94); }
+
+    /* ================= LIST & SETTINGS VIEWS ================= */
+    .ios-header {
+      padding: calc(var(--safe-top) + 12px) 18px 12px;
+      background: rgba(242, 242, 247, 0.88);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-bottom: 0.5px solid var(--ios-sep);
+      z-index: 10;
+    }
+    .ios-header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ios-large-title {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+    }
+    .ios-text-btn {
+      border: none;
+      background: transparent;
+      color: var(--ios-blue);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 6px 4px;
+      cursor: pointer;
+    }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 16px calc(var(--safe-bottom) + 96px);
+    }
+
+    .summary-card {
+      background: var(--ios-card);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+    .summary-numbers {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+    .summary-big {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .summary-big span {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ios-secondary);
+    }
+    .summary-pct {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ios-green);
+    }
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #E5E5EA;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #34C759, #30D158);
+      transition: width 0.5s var(--spring);
+    }
+
+    .search-box {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      border-radius: 12px;
+      border: none;
+      background: rgba(118, 118, 128, 0.12);
+      font-size: 15px;
+      color: var(--ios-text);
+      outline: none;
+      user-select: text;
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ios-secondary);
+      pointer-events: none;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: none;
+      background: var(--ios-card);
+      color: var(--ios-text);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--ios-blue);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(0,122,255,0.28);
+    }
+
+    .seg-light {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 2.5px;
+      border-radius: 10px;
+      background: rgba(118, 118, 128, 0.14);
+      margin-bottom: 14px;
+    }
+    .seg-light button {
+      border: none;
+      background: transparent;
+      padding: 6.5px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ios-text);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .seg-light button.active {
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    .book-list {
+      background: var(--ios-card);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+    .book-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 0.5px solid var(--ios-sep);
+    }
+    .book-item:last-child { border-bottom: none; }
+
+    .book-meta-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .koli-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(0, 122, 255, 0.12);
+      color: var(--ios-blue);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .urut-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ios-secondary);
+    }
+    .qty-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 149, 0, 0.14);
+      color: #C97000;
+    }
+    .book-title {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--ios-text);
+      margin-bottom: 3px;
+    }
+    .book-author {
+      font-size: 12.5px;
+      color: #636366;
+      margin-bottom: 3px;
+    }
+    .book-isbn {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ios-secondary);
+    }
+
+    .status-toggle-btn {
+      flex: 0 0 auto;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .status-toggle-btn:active { transform: scale(0.92); }
+    .status-toggle-btn.ada { background: rgba(52, 199, 89, 0.16); color: #1D8A38; }
+    .status-toggle-btn.belum { background: rgba(142, 142, 147, 0.16); color: #636366; }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--ios-secondary);
+      font-size: 14px;
+    }
+
+    /* ================= SETTINGS ================= */
+    .ios-group-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--ios-secondary);
+      margin: 16px 0 7px 14px;
+      letter-spacing: 0.3px;
+    }
+    .ios-group {
+      background: var(--ios-card);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .ios-row {
+      padding: 13px 16px;
+      border-bottom: 0.5px solid var(--ios-sep);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ios-row.inline {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ios-row:last-child { border-bottom: none; }
+    .ios-row label { font-size: 14px; font-weight: 600; }
+    .ios-input, .ios-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(60,60,67,0.16);
+      background: #F9F9FB;
+      font-size: 14px;
+      color: var(--ios-text);
+      outline: none;
+      user-select: text;
+    }
+    .ios-input:focus { border-color: var(--ios-blue); background: #fff; }
+    .ios-helper {
+      font-size: 12px;
+      color: var(--ios-secondary);
+      line-height: 1.45;
+    }
+
+    .ios-primary-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background: var(--ios-blue);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s var(--spring), opacity 0.2s;
+    }
+    .ios-primary-btn:active { transform: scale(0.98); opacity: 0.88; }
+    .ios-primary-btn.green { background: var(--ios-green); }
+    .ios-primary-btn.secondary {
+      background: rgba(118, 118, 128, 0.14);
+      color: var(--ios-text);
+    }
+
+    /* ================= FLOATING TAB BAR ================= */
+    .tab-bar-wrap {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: calc(var(--safe-bottom) + 10px);
+      z-index: 30;
+      pointer-events: none;
+    }
+    .tab-bar {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border: 0.5px solid rgba(255,255,255,0.65);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.16);
+    }
+    .tab-bar.dark-mode {
+      background: rgba(28, 28, 32, 0.78);
+      border-color: rgba(255,255,255,0.16);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 7px 4px;
+      border-radius: 20px;
+      color: var(--ios-secondary);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn svg { width: 22px; height: 22px; stroke-width: 2; }
+    .tab-btn.active { color: var(--ios-blue); background: rgba(0, 122, 255, 0.12); }
+    .tab-bar.dark-mode .tab-btn { color: rgba(255,255,255,0.62); }
+    .tab-bar.dark-mode .tab-btn.active { color: #fff; background: rgba(255,255,255,0.18); }
+
+    /* ================= BOTTOM SHEET ================= */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .bottom-sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      background: #FFFFFF;
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+      padding: 10px 20px calc(var(--safe-bottom) + 20px);
+      box-shadow: 0 -10px 40px rgba(0,0,0,0.22);
+      transform: translateY(105%);
+      transition: transform 0.38s var(--spring);
+      max-height: 86vh;
+      overflow-y: auto;
+    }
+    .bottom-sheet.open { transform: translateY(0); }
+
+    .sheet-handle {
+      width: 40px;
+      height: 5px;
+      border-radius: 999px;
+      background: #D1D1D6;
+      margin: 0 auto 14px;
+    }
+
+    .sheet-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .match-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .match-badge.ok { background: rgba(52,199,89,0.16); color: #1B8735; }
+    .match-badge.miss { background: rgba(255,59,48,0.14); color: #D7261C; }
+
+    .koli-hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .koli-box {
+      background: #F2F2F7;
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+    .koli-box.accent { background: rgba(0, 122, 255, 0.1); }
+    .koli-box-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--ios-secondary);
+      margin-bottom: 4px;
+    }
+    .koli-box.accent .koli-box-label { color: var(--ios-blue); }
+    .koli-box-val {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .koli-box.accent .koli-box-val { color: var(--ios-blue); }
+
+    .detail-card {
+      background: #F8F8FA;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .detail-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ios-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .detail-value {
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin-top: 2px;
+    }
+    .detail-value.sub {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #48484A;
+    }
+    .detail-value.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+    }
+
+    .sheet-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      position: absolute;
+      top: calc(var(--safe-top) + 14px);
+      left: 50%;
+      transform: translate(-50%, -120%);
+      z-index: 90;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(28, 28, 30, 0.92);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 600;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      transition: transform 0.32s var(--spring);
+      white-space: nowrap;
+      max-width: 90%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show { transform: translate(-50%, 0); }
+
+    canvas#captureCanvas { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="toast" class="toast">Tersimpan</div>
+    <canvas id="captureCanvas"></canvas>
+
+    <!-- ==================== VIEW 1: SCANNER ==================== -->
+    <section id="view-scan" class="view active">
+      <video id="cameraVideo" autoplay playsinline muted></video>
+
+      <div id="cameraFallback" class="camera-fallback">
+        <div style="font-size:44px">📷</div>
+        <div style="font-size:18px;font-weight:700">Kamera Belum Aktif</div>
+        <div id="cameraErrorMsg" style="font-size:13.5px;color:rgba(255,255,255,0.72);line-height:1.5">
+          Izinkan akses kamera belakang dan pastikan web dibuka melalui HTTPS (GitHub Pages).
+        </div>
+        <button class="ios-primary-btn" style="max-width:220px" onclick="startCamera()">Aktifkan Kamera</button>
+      </div>
+
+      <div class="scan-top-hud">
+        <div class="hud-row">
+          <div class="status-pill">
+            <span class="dot warn" id="connDot"></span>
+            <span id="connText">Menghubungkan...</span>
+          </div>
+          <button class="icon-glass-btn" id="torchBtn" title="Senter" onclick="toggleTorch()" style="display:none">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </button>
+        </div>
+
+        <div class="seg-dark">
+          <button id="modeCoverBtn" class="active" onclick="setScanMode('cover')">Sampul (AI Vision)</button>
+          <button id="modeBarcodeBtn" onclick="setScanMode('barcode')">Barcode ISBN</button>
+        </div>
+      </div>
+
+      <div class="viewfinder-wrap">
+        <div id="reticle" class="reticle">
+          <span class="corner c-tl"></span>
+          <span class="corner c-tr"></span>
+          <span class="corner c-bl"></span>
+          <span class="corner c-br"></span>
+          <div class="scan-laser"></div>
+        </div>
+        <div id="scanHint" class="scan-hint">Arahkan kamera belakang ke sampul depan buku</div>
+      </div>
+
+      <div class="scan-controls">
+        <div class="auto-toggle-box">
+          <span class="auto-toggle-label">Auto-Scan</span>
+          <label class="ios-switch">
+            <input type="checkbox" id="autoScanSwitch" onchange="onAutoScanToggle()" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+
+        <button id="shutterBtn" class="shutter-outer" onclick="triggerManualScan()" aria-label="Pindai Buku">
+          <div class="shutter-inner"></div>
+        </button>
+
+        <div class="right-control-slot">
+          <button class="mini-pill-btn" onclick="openManualIsbnPrompt()">Ketik ISBN</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: DAFTAR KOLI ==================== -->
+    <section id="view-list" class="view">
+      <div class="ios-header">
+        <div class="ios-header-top">
+          <h1 class="ios-large-title">Daftar Koli</h1>
+          <button class="ios-text-btn" onclick="loadBooks(true)">Muat Ulang</button>
+        </div>
+      </div>
+
+      <div class="scroll-area">
+        <div class="summary-card">
+          <div class="summary-numbers">
+            <div class="summary-big"><span id="statFound" style="font-size:24px;font-weight:700;color:#000">0</span> <span id="statTotal">/ 0 buku ditemukan</span></div>
+            <div class="summary-pct" id="statPct">0%</div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+
+        <div class="search-box">
+          <span class="search-icon">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </span>
+          <input type="search" id="searchInput" placeholder="Cari judul, penulis, ISBN, no. urut..." oninput="renderBookList()" />
+        </div>
+
+        <div id="koliChips" class="chip-row"></div>
+
+        <div class="seg-light">
+          <button id="filterAll" class="active" onclick="setStatusFilter('ALL')">Semua</button>
+          <button id="filterBelum" onclick="setStatusFilter('BELUM')">Belum</button>
+          <button id="filterAda" onclick="setStatusFilter('ADA')">Ada</button>
+        </div>
+
+        <div id="bookListContainer" class="book-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: PENGATURAN ==================== -->
+    <section id="view-settings" class="view">
+      <div class="ios-header">
+        <div class="ios-header-top">
+          <h1 class="ios-large-title">Pengaturan</h1>
+        </div>
+      </div>
+
+      <div class="scroll-area">
+        <div class="ios-group-title">Koneksi Google Spreadsheet</div>
+        <div class="ios-group">
+          <div class="ios-row">
+            <label for="scriptUrlInput">URL Web App Google Apps Script</label>
+            <input id="scriptUrlInput" class="ios-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+            <div class="ios-helper">
+              URL sudah tertanam otomatis. Ubah hanya jika Anda membuat deployment Apps Script baru.
+            </div>
+          </div>
+          <div class="ios-row">
+            <button class="ios-primary-btn" onclick="saveSettings()">Simpan & Hubungkan</button>
+          </div>
+        </div>
+
+        <div class="ios-group-title">Performa Pemindaian</div>
+        <div class="ios-group">
+          <div class="ios-row inline">
+            <div>
+              <label>Interval Auto-Scan AI</label>
+              <div class="ios-helper">Jeda antar analisis sampul otomatis</div>
+            </div>
+            <select id="intervalSelect" class="ios-select" style="width:110px" onchange="saveInterval()">
+              <option value="2500">2,5 dtk</option>
+              <option value="3500" selected>3,5 dtk</option>
+              <option value="5000">5 dtk</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ios-group-title">Status Koneksi</div>
+        <div class="ios-group">
+          <div class="ios-row">
+            <div class="ios-helper" id="settingsInfo">Menghubungkan ke Google Sheets...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FLOATING TAB BAR ==================== -->
+    <div class="tab-bar-wrap">
+      <nav id="tabBar" class="tab-bar dark-mode">
+        <button class="tab-btn active" id="tab-scan" onclick="switchTab('scan')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          <span>Pindai</span>
+        </button>
+        <button class="tab-btn" id="tab-list" onclick="switchTab('list')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          <span>Daftar Koli</span>
+        </button>
+        <button class="tab-btn" id="tab-settings" onclick="switchTab('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Pengaturan</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ==================== RESULT BOTTOM SHEET ==================== -->
+    <div id="sheetBackdrop" class="sheet-backdrop" onclick="closeSheet()"></div>
+    <div id="resultSheet" class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div id="sheetContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyaNaR2pNCyp61KD_eFiRZAQFLbdT2fl5O4qzww0JBhRUgYdKNGvmBIhXj3O1Oi9xH4Lw/exec';
+
+    function getInitialUrl() {
+      const saved = (localStorage.getItem('perpus_script_url') || '').trim();
+      if (saved && saved.startsWith('https://')) return saved;
+      return DEFAULT_SCRIPT_URL;
+    }
+
+    const state = {
+      scriptUrl: getInitialUrl(),
+      autoInterval: Number(localStorage.getItem('perpus_auto_interval') || 3500),
+      activeTab: 'scan',
+      scanMode: 'cover',
+      autoScan: false,
+      isScanning: false,
+      isSheetOpen: false,
+      torchOn: false,
+      stream: null,
+      videoTrack: null,
+      autoTimer: null,
+      books: [],
+      selectedKoli: 'ALL',
+      statusFilter: 'ALL',
+      connected: false
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('scriptUrlInput').value = state.scriptUrl;
+      document.getElementById('intervalSelect').value = String(state.autoInterval);
+      loadBooks(false);
+      startCamera();
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function normalizeIsbn(val) {
+      return String(val || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${tab}`).classList.add('active');
+
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+
+      document.getElementById('tabBar').classList.toggle('dark-mode', tab === 'scan');
+
+      if (tab === 'list') {
+        renderKoliChips();
+        renderBookList();
+      }
+      manageAutoTimer();
+    }
+
+    // ==================== CAMERA ====================
+    async function startCamera() {
+      const fallback = document.getElementById('cameraFallback');
+      const errMsg = document.getElementById('cameraErrorMsg');
+      fallback.classList.remove('show');
+
+      try {
+        if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 1920 }
+          },
+          audio: false
+        });
+
+        state.stream = stream;
+        const video = document.getElementById('cameraVideo');
+        video.srcObject = stream;
+        await video.play();
+
+        const track = stream.getVideoTracks()[0];
+        state.videoTrack = track;
+        const caps = track.getCapabilities ? track.getCapabilities() : {};
+        document.getElementById('torchBtn').style.display = caps.torch ? 'flex' : 'none';
+      } catch (err) {
+        errMsg.textContent = 'Tidak dapat membuka kamera: ' + (err.message || 'Izin ditolak.');
+        fallback.classList.add('show');
+      }
+    }
+
+    async function toggleTorch() {
+      if (!state.videoTrack) return;
+      try {
+        state.torchOn = !state.torchOn;
+        await state.videoTrack.applyConstraints({ advanced: [{ torch: state.torchOn }] });
+        document.getElementById('torchBtn').classList.toggle('on', state.torchOn);
+      } catch {
+        showToast('Senter tidak didukung perangkat ini');
+      }
+    }
+
+    function setScanMode(mode) {
+      state.scanMode = mode;
+      document.getElementById('modeCoverBtn').classList.toggle('active', mode === 'cover');
+      document.getElementById('modeBarcodeBtn').classList.toggle('active', mode === 'barcode');
+      document.getElementById('reticle').classList.toggle('barcode-mode', mode === 'barcode');
+      document.getElementById('scanHint').textContent = mode === 'cover'
+        ? 'Arahkan kamera belakang ke sampul depan buku'
+        : 'Arahkan ke barcode ISBN di sampul belakang buku';
+      manageAutoTimer();
+    }
+
+    function onAutoScanToggle() {
+      state.autoScan = document.getElementById('autoScanSwitch').checked;
+      showToast(state.autoScan ? 'Auto-Scan Live aktif' : 'Mode Manual aktif');
+      manageAutoTimer();
+    }
+
+    function manageAutoTimer() {
+      clearInterval(state.autoTimer);
+      state.autoTimer = null;
+      if (!state.autoScan || state.activeTab !== 'scan') return;
+
+      const delay = state.scanMode === 'barcode' ? 750 : state.autoInterval;
+      state.autoTimer = setInterval(() => {
+        if (state.activeTab === 'scan' && !state.isScanning && !state.isSheetOpen && state.stream) {
+          performScan(true);
+        }
+      }, delay);
+    }
+
+    function triggerManualScan() {
+      if (!state.isScanning) performScan(false);
+    }
+
+    function captureFrameDataUrl(maxWidth = 820, quality = 0.78) {
+      const video = document.getElementById('cameraVideo');
+      if (!video.videoWidth || !video.videoHeight) return null;
+
+      const scale = Math.min(1, maxWidth / video.videoWidth);
+      const canvas = document.getElementById('captureCanvas');
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', quality);
+    }
+
+    // ==================== SCANNING ====================
+    async function performScan(isAuto) {
+      const video = document.getElementById('cameraVideo');
+      if (!video.videoWidth) {
+        if (!isAuto) showToast('Kamera belum siap');
+        return;
+      }
+      if (!state.scriptUrl) {
+        if (!isAuto) {
+          showToast('Isi URL Apps Script dulu di Pengaturan');
+          switchTab('settings');
+        }
+        return;
+      }
+
+      state.isScanning = true;
+      const reticle = document.getElementById('reticle');
+      const shutter = document.getElementById('shutterBtn');
+      const hint = document.getElementById('scanHint');
+      reticle.classList.add('scanning');
+      shutter.classList.add('busy');
+
+      try {
+        if (state.scanMode === 'barcode') {
+          hint.textContent = 'Membaca barcode ISBN...';
+          const code = await detectBarcodeFromVideo(video);
+          if (code) {
+            handleIsbnLookup(code);
+          } else if (!isAuto) {
+            showToast('Barcode belum terbaca, dekatkan kamera');
+          }
+        } else {
+          hint.textContent = 'Menganalisis sampul dengan AI...';
+          await scanCoverWithAI(isAuto);
+        }
+      } catch (err) {
+        if (!isAuto) showToast('Gagal memindai: ' + err.message);
+      } finally {
+        state.isScanning = false;
+        reticle.classList.remove('scanning');
+        shutter.classList.remove('busy');
+        hint.textContent = state.scanMode === 'cover'
+          ? 'Arahkan kamera belakang ke sampul depan buku'
+          : 'Arahkan ke barcode ISBN di sampul belakang buku';
+      }
+    }
+
+    async function detectBarcodeFromVideo(video) {
+      if ('BarcodeDetector' in window) {
+        try {
+          const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8'] });
+          const results = await detector.detect(video);
+          if (results && results.length > 0 && results[0].rawValue) {
+            return results[0].rawValue;
+          }
+        } catch (_) {}
+      }
+
+      if (window.Quagga) {
+        const dataUrl = captureFrameDataUrl(960, 0.85);
+        if (!dataUrl) return null;
+        return new Promise(resolve => {
+          Quagga.decodeSingle({
+            src: dataUrl,
+            numOfWorkers: 0,
+            inputStream: { size: 800 },
+            decoder: { readers: ['ean_reader'] }
+          }, res => {
+            resolve(res && res.codeResult && res.codeResult.code ? res.codeResult.code : null);
+          });
+        });
+      }
+      return null;
+    }
+
+    function handleIsbnLookup(rawCode) {
+      const clean = normalizeIsbn(rawCode);
+      const idx = state.books.findIndex(b => {
+        const dbIsbn = normalizeIsbn(b.isbn);
+        return dbIsbn && (dbIsbn === clean || dbIsbn.endsWith(clean) || clean.endsWith(dbIsbn));
+      });
+
+      navigator.vibrate?.(45);
+      if (idx !== -1) {
+        openBookSheet({ matched: true, bookIndex: idx, sourceLabel: `Barcode ISBN (${rawCode})` });
+      } else {
+        openBookSheet({
+          matched: false,
+          detectedTitle: `ISBN terbaca: ${rawCode}`,
+          reason: 'Nomor ISBN ini tidak ada di daftar Spreadsheet.'
+        });
+      }
+    }
+
+    function openManualIsbnPrompt() {
+      const input = prompt('Masukkan nomor ISBN (dengan atau tanpa tanda strip):');
+      if (input && input.trim()) handleIsbnLookup(input.trim());
+    }
+
+    async function scanCoverWithAI(isAuto) {
+      const dataUrl = captureFrameDataUrl(760, 0.76);
+      if (!dataUrl) return;
+      const base64 = dataUrl.split(',')[1];
+
+      const res = await fetch(state.scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'scanCover',
+          imageBase64: base64,
+          mimeType: 'image/jpeg'
+        })
+      });
+
+      const data = await res.json();
+      if (!data.ok) {
+        if (!isAuto) showToast(data.error || 'Gagal analisis AI');
+        return;
+      }
+
+      if (isAuto && !data.isBook) return;
+      navigator.vibrate?.(45);
+
+      if (data.matched && data.book) {
+        let idx = state.books.findIndex(b => b.key === data.book.key);
+        if (idx === -1) {
+          state.books.push(data.book);
+          idx = state.books.length - 1;
+        }
+        openBookSheet({
+          matched: true,
+          bookIndex: idx,
+          sourceLabel: `AI Vision • Kecocokan ${data.confidence || 90}%`
+        });
+      } else if (!isAuto || data.detectedTitle) {
+        openBookSheet({
+          matched: false,
+          detectedTitle: data.detectedTitle || 'Sampul belum terbaca jelas',
+          reason: data.reason || 'Judul sampul tidak cocok dengan data di Spreadsheet.'
+        });
+      }
+    }
+
+    // ==================== BOTTOM SHEET ====================
+    function openBookSheet(info) {
+      state.isSheetOpen = true;
+      const content = document.getElementById('sheetContent');
+
+      if (info.matched && info.bookIndex !== undefined) {
+        const b = state.books[info.bookIndex];
+        const hasJumlah = String(b.jumlah || '').trim() !== '';
+        const isAda = b.status === 'ADA';
+        const metaExtra = [b.penulis, b.penerbit, b.tahun].filter(Boolean).join(' • ');
+
+        content.innerHTML = `
+          <div class="sheet-badge-row">
+            <span class="match-badge ok">✓ Buku Terdaftar</span>
+            <span style="font-size:12px;color:var(--ios-secondary);font-weight:600">${escapeHtml(info.sourceLabel || '')}</span>
+          </div>
+
+          <div class="koli-hero">
+            <div class="koli-box accent">
+              <div class="koli-box-label">KOLI KE-</div>
+              <div class="koli-box-val">KOLI ${escapeHtml(b.koli || '-')}</div>
+            </div>
+            <div class="koli-box">
+              <div class="koli-box-label">NO. URUT / KOLI</div>
+              <div class="koli-box-val">${escapeHtml(b.noUrut || '-')} / ${escapeHtml(b.koli || '-')}</div>
+            </div>
+          </div>
+
+          <div class="detail-card">
+            <div>
+              <div class="detail-label">Judul Buku (Sesuai Database)</div>
+              <div class="detail-value">${escapeHtml(b.judul)}</div>
+            </div>
+            <div>
+              <div class="detail-label">ISBN</div>
+              <div class="detail-value mono">${escapeHtml(b.isbn || '-')}</div>
+            </div>
+            ${metaExtra ? `
+              <div>
+                <div class="detail-label">Penulis & Penerbit</div>
+                <div class="detail-value sub">${escapeHtml(metaExtra)}</div>
+              </div>
+            ` : ''}
+            ${hasJumlah ? `
+              <div>
+                <div class="detail-label">Jumlah</div>
+                <div class="detail-value">${escapeHtml(b.jumlah)} eksemplar</div>
+              </div>
+            ` : ''}
+            <div>
+              <div class="detail-label">Status Saat Ini</div>
+              <div class="detail-value" style="color:${isAda ? '#1D8A38' : '#8E8E93'}">
+                ${isAda ? '✓ SUDAH TERKONFIRMASI ADA' + (b.waktuCek ? ' (' + escapeHtml(b.waktuCek) + ')' : '') : 'Belum Dikonfirmasi'}
+              </div>
+            </div>
+          </div>
+
+          <div class="sheet-actions">
+            ${!isAda
+              ? `<button id="confirmBtn" class="ios-primary-btn green" onclick="confirmBookByIndex(${info.bookIndex}, 'ADA', false)">✓ Konfirmasi Ada</button>`
+              : `<button id="confirmBtn" class="ios-primary-btn secondary" onclick="confirmBookByIndex(${info.bookIndex}, 'BELUM', false)">Batalkan Status Ada</button>`
+            }
+            <button class="ios-primary-btn secondary" onclick="closeSheet()">Pindai Buku Berikutnya</button>
+          </div>
+        `;
+      } else {
+        content.innerHTML = `
+          <div class="sheet-badge-row">
+            <span class="match-badge miss">✕ Tidak Ditemukan</span>
+          </div>
+          <div class="detail-card">
+            <div>
+              <div class="detail-label">Terbaca di Sampul</div>
+              <div class="detail-value">${escapeHtml(info.detectedTitle || '-')}</div>
+            </div>
+            <div>
+              <div class="detail-label">Keterangan</div>
+              <div class="detail-value sub">${escapeHtml(info.reason || 'Data buku tidak ada dalam list Spreadsheet.')}</div>
+            </div>
+          </div>
+          <div class="sheet-actions">
+            <button class="ios-primary-btn" onclick="closeSheet()">Coba Pindai Ulang</button>
+          </div>
+        `;
+      }
+
+      document.getElementById('sheetBackdrop').classList.add('open');
+      document.getElementById('resultSheet').classList.add('open');
+    }
+
+    function closeSheet() {
+      state.isSheetOpen = false;
+      document.getElementById('sheetBackdrop').classList.remove('open');
+      document.getElementById('resultSheet').classList.remove('open');
+    }
+
+    // ==================== SPREADSHEET SYNC ====================
+    async function loadBooks(showFeedback) {
+      if (!state.scriptUrl) {
+        state.connected = false;
+        document.getElementById('connDot').className = 'dot warn';
+        document.getElementById('connText').textContent = 'Atur URL Apps Script';
+        renderBookList();
+        return;
+      }
+
+      try {
+        if (showFeedback) showToast('Menyinkronkan Spreadsheet...');
+        const res = await fetch(`${state.scriptUrl}?action=getBooks&_t=${Date.now()}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Gagal memuat data');
+
+        state.connected = true;
+        state.books = data.books || [];
+        updateStatsUI();
+        renderKoliChips();
+        renderBookList();
+        if (showFeedback) showToast(`Sinkron berhasil: ${state.books.length} buku`);
+      } catch (err) {
+        state.connected = false;
+        showToast('Gagal terhubung ke Spreadsheet');
+        document.getElementById('connDot').className = 'dot err';
+        document.getElementById('connText').textContent = 'Koneksi Gagal';
+        document.getElementById('settingsInfo').textContent = 'Error: ' + err.message;
+      }
+    }
+
+    async function confirmBookByIndex(index, newStatus, fromList) {
+      const target = state.books[index];
+      if (!target) return;
+
+      const btn = document.getElementById('confirmBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan ke Spreadsheet...';
+      }
+
+      try {
+        const res = await fetch(state.scriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'confirm',
+            sheetName: target.sheetName,
+            row: target.row,
+            status: newStatus
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Gagal menyimpan');
+
+        target.status = data.status;
+        target.waktuCek = data.waktuCek || '';
+        navigator.vibrate?.([30, 40, 30]);
+        updateStatsUI();
+        if (fromList) renderBookList(); else closeSheet();
+        showToast(newStatus === 'ADA' ? '✓ Tersimpan: Buku ADA' : 'Status diubah ke BELUM');
+      } catch (err) {
+        showToast('Gagal menyimpan: ' + err.message);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = newStatus === 'ADA' ? '✓ Konfirmasi Ada' : 'Batalkan Status Ada';
+        }
+      }
+    }
+
+    // ==================== LIST & FILTERS ====================
+    function updateStatsUI() {
+      const total = state.books.length;
+      const found = state.books.filter(b => b.status === 'ADA').length;
+      const pct = total ? Math.round((found / total) * 100) : 0;
+
+      document.getElementById('statFound').textContent = found;
+      document.getElementById('statTotal').textContent = `/ ${total} buku ditemukan`;
+      document.getElementById('statPct').textContent = `${pct}%`;
+      document.getElementById('progressFill').style.width = `${pct}%`;
+
+      document.getElementById('connDot').className = 'dot';
+      document.getElementById('connText').textContent = `Terhubung • ${found}/${total}`;
+      document.getElementById('settingsInfo').innerHTML =
+        `Terhubung ke Google Sheets. Total <b>${total}</b> judul buku (<b>${found}</b> sudah terkonfirmasi ADA).`;
+    }
+
+    function renderKoliChips() {
+      const container = document.getElementById('koliChips');
+      const uniqueKoli = [...new Set(state.books.map(b => b.koli).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+      const chips = [
+        `<button class="chip ${state.selectedKoli === 'ALL' ? 'active' : ''}" onclick="setKoliFilter('ALL')">Semua Koli</button>`
+      ];
+
+      uniqueKoli.forEach(k => {
+        const active = state.selectedKoli === k ? 'active' : '';
+        chips.push(`<button class="chip ${active}" onclick="setKoliFilter('${escapeHtml(k)}')">Koli ${escapeHtml(k)}</button>`);
+      });
+
+      container.innerHTML = chips.join('');
+    }
+
+    function setKoliFilter(koli) {
+      state.selectedKoli = koli;
+      renderKoliChips();
+      renderBookList();
+    }
+
+    function setStatusFilter(status) {
+      state.statusFilter = status;
+      document.getElementById('filterAll').classList.toggle('active', status === 'ALL');
+      document.getElementById('filterBelum').classList.toggle('active', status === 'BELUM');
+      document.getElementById('filterAda').classList.toggle('active', status === 'ADA');
+      renderBookList();
+    }
+
+    function renderBookList() {
+      const container = document.getElementById('bookListContainer');
+      if (!state.books.length) {
+        container.innerHTML = `<div class="empty-state">Belum ada data buku yang dimuat.</div>`;
+        return;
+      }
+
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+      const rows = [];
+      state.books.forEach((b, idx) => {
+        if (state.selectedKoli !== 'ALL' && b.koli !== state.selectedKoli) return;
+        if (state.statusFilter !== 'ALL' && b.status !== state.statusFilter) return;
+        if (q) {
+          const hay = `${b.judul} ${b.penulis} ${b.penerbit} ${b.isbn} ${b.noUrut} koli ${b.koli}`.toLowerCase();
+          if (!hay.includes(q)) return;
+        }
+
+        const isAda = b.status === 'ADA';
+        const hasJumlah = String(b.jumlah || '').trim() !== '';
+        const nextStatus = isAda ? 'BELUM' : 'ADA';
+
+        rows.push(`
+          <div class="book-item">
+            <div style="min-width:0;flex:1">
+              <div class="book-meta-top">
+                <span class="koli-tag">KOLI ${escapeHtml(b.koli || '-')}</span>
+                <span class="urut-tag">No. ${escapeHtml(b.noUrut || '-')}</span>
+                ${hasJumlah ? `<span class="qty-tag">Jml: ${escapeHtml(b.jumlah)}</span>` : ''}
+              </div>
+              <div class="book-title">${escapeHtml(b.judul)}</div>
+              ${b.penulis ? `<div class="book-author">${escapeHtml(b.penulis)}</div>` : ''}
+              <div class="book-isbn">ISBN: ${escapeHtml(b.isbn || '-')}</div>
+            </div>
+            <button
+              class="status-toggle-btn ${isAda ? 'ada' : 'belum'}"
+              onclick="confirmBookByIndex(${idx}, '${nextStatus}', true)"
+            >
+              ${isAda ? '✓ Ada' : 'Belum'}
+            </button>
+          </div>
+        `);
+      });
+
+      container.innerHTML = rows.length
+        ? rows.join('')
+        : `<div class="empty-state">Tidak ada buku yang cocok dengan filter ini.</div>`;
+    }
+
+    function saveSettings() {
+      const url = document.getElementById('scriptUrlInput').value.trim();
+      state.scriptUrl = url;
+      localStorage.setItem('perpus_script_url', url);
+      loadBooks(true);
+    }
+
+    function saveInterval() {
+      state.autoInterval = Number(document.getElementById('intervalSelect').value);
+      localStorage.setItem('perpus_auto_interval', String(state.autoInterval));
+      manageAutoTimer();
+      showToast('Interval diperbarui');
+    }
+  </script>
+</body>
+</html>
