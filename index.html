@@ -7,7 +7,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PerpusScan" />
   <title>PerpusScan — Cek Buku Perpustakaan</title>
-  <!-- ZXing EAN-13 cepat & ringan untuk fallback iOS Safari -->
   <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <style>
     :root {
@@ -20,7 +19,7 @@
       --ios-text: #000000;
       --ios-secondary: #8E8E93;
       --ios-sep: rgba(60, 60, 67, 0.12);
-      --glass-dark: rgba(24, 24, 28, 0.64);
+      --glass-dark: rgba(24, 24, 28, 0.66);
       --spring: cubic-bezier(0.32, 0.72, 0, 1);
       --safe-top: env(safe-area-inset-top, 16px);
       --safe-bottom: env(safe-area-inset-bottom, 16px);
@@ -92,6 +91,91 @@
       transition: transform 0.25s var(--spring);
       background: #111;
     }
+
+    .freeze-preview {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #0b0b0d;
+      z-index: 3;
+      display: none;
+    }
+    .freeze-preview.show { display: block; }
+    .freeze-preview.contain { object-fit: contain; }
+
+    .shutter-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .shutter-flash.fire {
+      animation: flashOut 0.22s ease-out;
+    }
+    @keyframes flashOut {
+      from { opacity: 0.72; }
+      to { opacity: 0; }
+    }
+
+    .analyzing-pill {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.94);
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: rgba(20, 20, 24, 0.86);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 0.8px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.25s var(--spring);
+      max-width: 88%;
+    }
+    .analyzing-pill.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: auto;
+    }
+
+    .ios-spinner {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255,255,255,0.25);
+      border-top-color: #fff;
+      animation: spin 0.75s linear infinite;
+      flex: 0 0 auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .analyzing-text {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .cancel-scan-btn {
+      border: none;
+      background: rgba(255, 59, 48, 0.26);
+      color: #FF8A80;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .cancel-scan-btn:active { transform: scale(0.92); }
 
     .scan-top-hud {
       position: relative;
@@ -250,7 +334,7 @@
     }
     .reticle.scanning .scan-laser {
       opacity: 1;
-      animation: scanSweep 1.4s ease-in-out infinite alternate;
+      animation: scanSweep 1.3s ease-in-out infinite alternate;
     }
     .reticle.barcode-live .scan-laser {
       opacity: 0.9;
@@ -290,15 +374,15 @@
       bottom: calc(var(--safe-bottom) + 184px);
       z-index: 25;
       display: flex;
-      align-items: flex-start;
-      gap: 11px;
-      padding: 12px 14px;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 13px;
       border-radius: 18px;
-      background: rgba(26, 26, 30, 0.9);
+      background: rgba(26, 26, 30, 0.92);
       backdrop-filter: blur(24px) saturate(180%);
       -webkit-backdrop-filter: blur(24px) saturate(180%);
       border: 0.8px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
       color: #fff;
       opacity: 0;
       transform: translateY(16px) scale(0.96);
@@ -319,6 +403,18 @@
     .detect-popup.warn { border-color: rgba(255, 149, 0, 0.55); }
     .detect-popup.error { border-color: rgba(255, 59, 48, 0.6); }
 
+    .dp-thumb {
+      display: none;
+      flex: 0 0 auto;
+      width: 36px;
+      height: 46px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: #111;
+    }
+    .dp-thumb.show { display: block; }
+
     .dp-icon {
       flex: 0 0 auto;
       width: 32px;
@@ -329,7 +425,6 @@
       justify-content: center;
       font-size: 16px;
       font-weight: 800;
-      margin-top: 1px;
     }
     .detect-popup.warn .dp-icon { background: rgba(255, 149, 0, 0.22); color: #FFB340; }
     .detect-popup.error .dp-icon { background: rgba(255, 59, 48, 0.24); color: #FF6961; }
@@ -342,7 +437,7 @@
       gap: 6px;
       margin-bottom: 3px;
     }
-    .dp-title { font-size: 13.5px; font-weight: 700; line-height: 1.25; color: #fff; }
+    .dp-title { font-size: 13px; font-weight: 700; line-height: 1.25; color: #fff; }
     .dp-meta {
       flex: 0 0 auto;
       font-size: 10.5px;
@@ -354,7 +449,7 @@
       white-space: nowrap;
     }
     .dp-sub {
-      font-size: 12.2px;
+      font-size: 12px;
       line-height: 1.38;
       color: rgba(255, 255, 255, 0.8);
       display: -webkit-box;
@@ -404,51 +499,35 @@
       gap: 12px;
     }
 
-    .auto-toggle-box {
+    .side-control-slot {
+      min-width: 98px;
+      display: flex;
+    }
+    .side-control-slot.right { justify-content: flex-end; }
+
+    .mini-pill-btn {
+      padding: 10px 13px;
+      border-radius: 14px;
+      border: 0.5px solid rgba(255,255,255,0.22);
+      background: var(--glass-dark);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mini-pill-btn:active { transform: scale(0.94); }
+
+    .shutter-wrap {
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
+      align-items: center;
       gap: 5px;
-      min-width: 96px;
     }
-    .auto-toggle-label {
-      font-size: 11px;
-      font-weight: 600;
-      color: rgba(255,255,255,0.82);
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-
-    .ios-switch {
-      position: relative;
-      display: inline-block;
-      width: 51px;
-      height: 31px;
-      cursor: pointer;
-    }
-    .ios-switch input { opacity: 0; width: 0; height: 0; }
-    .ios-slider {
-      position: absolute;
-      inset: 0;
-      background: rgba(255,255,255,0.28);
-      border-radius: 31px;
-      transition: background 0.25s var(--spring);
-    }
-    .ios-slider::before {
-      content: "";
-      position: absolute;
-      height: 27px;
-      width: 27px;
-      left: 2px;
-      bottom: 2px;
-      background: #fff;
-      border-radius: 50%;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.25);
-      transition: transform 0.28s var(--spring);
-    }
-    .ios-switch input:checked + .ios-slider { background: var(--ios-green); }
-    .ios-switch input:checked + .ios-slider::before { transform: translateX(20px); }
-
     .shutter-outer {
       width: 74px;
       height: 74px;
@@ -462,7 +541,7 @@
       justify-content: center;
       transition: transform 0.16s var(--spring);
     }
-    .shutter-outer:active { transform: scale(0.92); }
+    .shutter-outer:active { transform: scale(0.91); }
     .shutter-inner {
       width: 100%;
       height: 100%;
@@ -472,28 +551,9 @@
     }
     .shutter-outer.busy .shutter-inner {
       background: #FFD60A;
-      transform: scale(0.72);
+      transform: scale(0.7);
       border-radius: 16px;
     }
-
-    .right-control-slot {
-      min-width: 96px;
-      display: flex;
-      justify-content: flex-end;
-    }
-    .mini-pill-btn {
-      padding: 9px 13px;
-      border-radius: 14px;
-      border: 0.5px solid rgba(255,255,255,0.22);
-      background: var(--glass-dark);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .mini-pill-btn:active { transform: scale(0.94); }
 
     /* ================= LIST & SETTINGS VIEWS ================= */
     .ios-header {
@@ -504,11 +564,7 @@
       border-bottom: 0.5px solid var(--ios-sep);
       z-index: 10;
     }
-    .ios-header-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
+    .ios-header-top { display: flex; align-items: center; justify-content: space-between; }
     .ios-large-title { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.6px; }
     .ios-text-btn {
       border: none;
@@ -534,12 +590,7 @@
       margin-bottom: 14px;
       box-shadow: 0 2px 12px rgba(0,0,0,0.04);
     }
-    .summary-numbers {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 10px;
-    }
+    .summary-numbers { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
     .summary-big { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
     .summary-big span { font-size: 14px; font-weight: 500; color: var(--ios-secondary); }
     .summary-pct { font-size: 15px; font-weight: 700; color: var(--ios-green); }
@@ -594,11 +645,7 @@
       box-shadow: 0 1px 4px rgba(0,0,0,0.05);
       cursor: pointer;
     }
-    .chip.active {
-      background: var(--ios-blue);
-      color: #fff;
-      box-shadow: 0 3px 10px rgba(0,122,255,0.28);
-    }
+    .chip.active { background: var(--ios-blue); color: #fff; box-shadow: 0 3px 10px rgba(0,122,255,0.28); }
 
     .seg-light {
       display: grid;
@@ -636,13 +683,7 @@
     }
     .book-item:last-child { border-bottom: none; }
 
-    .book-meta-top {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 4px;
-    }
+    .book-meta-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
     .koli-tag {
       display: inline-block;
       padding: 2px 8px;
@@ -663,11 +704,7 @@
     }
     .book-title { font-size: 15px; font-weight: 600; line-height: 1.3; margin-bottom: 3px; }
     .book-author { font-size: 12.5px; color: #636366; margin-bottom: 3px; }
-    .book-isbn {
-      font-size: 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: var(--ios-secondary);
-    }
+    .book-isbn { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ios-secondary); }
 
     .status-toggle-btn {
       flex: 0 0 auto;
@@ -701,10 +738,9 @@
       flex-direction: column;
       gap: 6px;
     }
-    .ios-row.inline { flex-direction: row; align-items: center; justify-content: space-between; }
     .ios-row:last-child { border-bottom: none; }
     .ios-row label { font-size: 14px; font-weight: 600; }
-    .ios-input, .ios-select {
+    .ios-input {
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
@@ -874,7 +910,7 @@
     }
     .toast.show { transform: translate(-50%, 0); }
 
-    canvas#captureCanvas, canvas#barcodeCanvas { display: none; }
+    canvas#captureCanvas, canvas#barcodeCanvas, #nativeCameraInput { display: none; }
   </style>
 </head>
 <body>
@@ -882,11 +918,20 @@
     <div id="toast" class="toast">Tersimpan</div>
     <canvas id="captureCanvas"></canvas>
     <canvas id="barcodeCanvas"></canvas>
+    <input id="nativeCameraInput" type="file" accept="image/*" capture="environment" onchange="handleNativePhotoSelected(event)" />
 
     <!-- ==================== VIEW 1: SCANNER ==================== -->
     <section id="view-scan" class="view active">
       <div class="video-stage">
         <video id="cameraVideo" autoplay playsinline muted></video>
+        <img id="freezePreview" class="freeze-preview" alt="Pratinjau Sampul" />
+      </div>
+      <div id="shutterFlash" class="shutter-flash"></div>
+
+      <div id="analyzingPill" class="analyzing-pill">
+        <div class="ios-spinner"></div>
+        <span class="analyzing-text">Menganalisis sampul...</span>
+        <button class="cancel-scan-btn" onclick="cancelActiveCoverScan()">Batal</button>
       </div>
 
       <div id="cameraFallback" class="camera-fallback">
@@ -921,7 +966,7 @@
         </div>
 
         <div class="seg-dark">
-          <button id="modeCoverBtn" class="active" onclick="setScanMode('cover')">Sampul (AI Vision)</button>
+          <button id="modeCoverBtn" class="active" onclick="setScanMode('cover')">Foto Sampul (AI)</button>
           <button id="modeBarcodeBtn" onclick="setScanMode('barcode')">Barcode ISBN</button>
         </div>
       </div>
@@ -934,36 +979,41 @@
           <span class="corner c-br"></span>
           <div class="scan-laser"></div>
         </div>
-        <div id="scanHint" class="scan-hint">Arahkan kamera belakang ke sampul depan buku</div>
+        <div id="scanHint" class="scan-hint">Posisikan sampul di kotak lalu tekan tombol foto</div>
       </div>
 
       <!-- Mini Pop-up Status Pemeriksaan -->
       <div id="detectPopup" class="detect-popup warn" role="status" aria-live="polite">
+        <img id="dpThumb" class="dp-thumb" alt="Foto dicek" />
         <div id="dpIcon" class="dp-icon">!</div>
         <div class="dp-body">
           <div class="dp-top">
             <div id="dpTitle" class="dp-title">Sudah Dicek • Tidak Terdeteksi</div>
             <div id="dpMeta" class="dp-meta">Cek #1 • 00:00:00</div>
           </div>
-          <div id="dpSub" class="dp-sub">Arahkan sampul buku penuh ke dalam kotak.</div>
+          <div id="dpSub" class="dp-sub">Posisikan sampul penuh di dalam kotak lalu foto ulang.</div>
         </div>
         <button class="dp-close" onclick="hideDetectPopup()" aria-label="Tutup">×</button>
       </div>
 
       <div class="scan-controls">
-        <div class="auto-toggle-box" id="autoToggleWrap">
-          <span class="auto-toggle-label" id="autoToggleLabel">Auto-Scan</span>
-          <label class="ios-switch">
-            <input type="checkbox" id="autoScanSwitch" onchange="onAutoScanToggle()" />
-            <span class="ios-slider"></span>
-          </label>
+        <div class="side-control-slot">
+          <button id="nativeCamBtn" class="mini-pill-btn" onclick="openNativeCamera()">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span>Kamera HP</span>
+          </button>
         </div>
 
-        <button id="shutterBtn" class="shutter-outer" onclick="triggerManualScan()" aria-label="Pindai Buku">
-          <div class="shutter-inner"></div>
-        </button>
+        <div class="shutter-wrap">
+          <button id="shutterBtn" class="shutter-outer" onclick="triggerManualScan()" aria-label="Ambil Foto Sampul">
+            <div class="shutter-inner"></div>
+          </button>
+        </div>
 
-        <div class="right-control-slot">
+        <div class="side-control-slot right">
           <button class="mini-pill-btn" onclick="openManualIsbnPrompt()">Ketik ISBN</button>
         </div>
       </div>
@@ -1034,21 +1084,6 @@
           </div>
         </div>
 
-        <div class="ios-group-title">Performa Pemindaian</div>
-        <div class="ios-group">
-          <div class="ios-row inline">
-            <div>
-              <label>Interval Auto-Scan AI</label>
-              <div class="ios-helper">Jeda antar analisis sampul otomatis</div>
-            </div>
-            <select id="intervalSelect" class="ios-select" style="width:110px" onchange="saveInterval()">
-              <option value="2500">2,5 dtk</option>
-              <option value="3500" selected>3,5 dtk</option>
-              <option value="5000">5 dtk</option>
-            </select>
-          </div>
-        </div>
-
         <div class="ios-group-title">Status Koneksi</div>
         <div class="ios-group">
           <div class="ios-row">
@@ -1108,10 +1143,8 @@
 
     const state = {
       scriptUrl: getInitialUrl(),
-      autoInterval: Number(localStorage.getItem('perpus_auto_interval') || 3500),
       activeTab: 'scan',
-      scanMode: 'cover', // 'cover' | 'barcode'
-      autoScan: false,
+      scanMode: 'cover', // 'cover' (capture manual) | 'barcode' (live cepat)
       isScanning: false,
       isSheetOpen: false,
       cameraStarting: false,
@@ -1120,13 +1153,13 @@
       hwZoomSupported: false,
       stream: null,
       videoTrack: null,
-      autoTimer: null,
       barcodeLoopTimer: null,
       barcodeBusy: false,
       lastBarcodeCode: '',
       lastBarcodeAt: 0,
       popupTimer: null,
       reticleFlashTimer: null,
+      activeFetchController: null,
       scanCheckCount: 0,
       books: [],
       selectedKoli: 'ALL',
@@ -1139,13 +1172,11 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('scriptUrlInput').value = state.scriptUrl;
-      document.getElementById('intervalSelect').value = String(state.autoInterval);
       initBarcodeEngines();
       loadBooks(false);
       startCamera(false);
     });
 
-    // Pulihkan kamera otomatis saat HP kembali aktif dari sleep / ganti aplikasi
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && state.activeTab === 'scan') {
         ensureCameraAlive();
@@ -1192,6 +1223,31 @@
       } catch (_) {}
     }
 
+    function fireShutterFlash() {
+      const flash = document.getElementById('shutterFlash');
+      flash.classList.remove('fire');
+      void flash.offsetWidth;
+      flash.classList.add('fire');
+    }
+
+    function setFreezePreview(dataUrl, containMode = false) {
+      const img = document.getElementById('freezePreview');
+      if (dataUrl) {
+        img.src = dataUrl;
+        img.classList.toggle('contain', containMode);
+        img.classList.add('show');
+      } else {
+        img.classList.remove('show', 'contain');
+        img.removeAttribute('src');
+      }
+    }
+
+    function setAnalyzingUI(active) {
+      document.getElementById('analyzingPill').classList.toggle('show', active);
+      document.getElementById('reticle').classList.toggle('scanning', active);
+      document.getElementById('shutterBtn').classList.toggle('busy', active);
+    }
+
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
@@ -1206,14 +1262,25 @@
       return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
-    function showDetectPopup({ type = 'warn', title, subtitle, isAuto = false }) {
+    function showDetectPopup({ type = 'warn', title, subtitle, thumbUrl = '' }) {
       state.scanCheckCount += 1;
       const popup = document.getElementById('detectPopup');
+      const thumbEl = document.getElementById('dpThumb');
       const iconEl = document.getElementById('dpIcon');
       const titleEl = document.getElementById('dpTitle');
       const metaEl = document.getElementById('dpMeta');
       const subEl = document.getElementById('dpSub');
       const reticle = document.getElementById('reticle');
+
+      if (thumbUrl) {
+        thumbEl.src = thumbUrl;
+        thumbEl.classList.add('show');
+        iconEl.style.display = 'none';
+      } else {
+        thumbEl.classList.remove('show');
+        thumbEl.removeAttribute('src');
+        iconEl.style.display = 'flex';
+      }
 
       popup.classList.remove('warn', 'error', 'pulse');
       popup.classList.add(type);
@@ -1232,10 +1299,10 @@
         reticle.classList.remove('miss-warn', 'miss-error');
       }, 900);
 
-      navigator.vibrate?.(isAuto ? 18 : [25, 35, 25]);
+      navigator.vibrate?.([25, 35, 25]);
 
       clearTimeout(state.popupTimer);
-      state.popupTimer = setTimeout(hideDetectPopup, 4800);
+      state.popupTimer = setTimeout(hideDetectPopup, 5200);
     }
 
     function hideDetectPopup() {
@@ -1285,10 +1352,10 @@
         renderKoliChips();
         renderBookList();
       }
-      manageScanLoops();
+      manageBarcodeLoop();
     }
 
-    // ==================== CAMERA (STABIL & ANTI-BUG) ====================
+    // ==================== CAMERA ====================
     function ensureCameraAlive() {
       const video = document.getElementById('cameraVideo');
       const dead = !state.stream || !state.videoTrack || state.videoTrack.readyState !== 'live' || !video.srcObject;
@@ -1297,7 +1364,7 @@
       } else if (video.paused) {
         video.play().catch(() => startCamera(false));
       }
-      manageScanLoops();
+      manageBarcodeLoop();
     }
 
     async function startCamera(showFeedback = false) {
@@ -1315,7 +1382,6 @@
           state.videoTrack = null;
         }
 
-        // Gunakan resolusi standar 16:9 yang paling stabil di Android & iPhone
         const constraintLevels = [
           {
             video: {
@@ -1351,7 +1417,6 @@
         state.torchOn = false;
         document.getElementById('torchBtn').classList.remove('on');
 
-        // Pulihkan otomatis bila OS memutus kamera
         track.onended = () => {
           if (state.activeTab === 'scan' && document.visibilityState === 'visible') {
             setTimeout(() => startCamera(false), 600);
@@ -1362,14 +1427,13 @@
         document.getElementById('torchBtn').style.display = caps.torch ? 'flex' : 'none';
         state.hwZoomSupported = Boolean(caps.zoom && caps.zoom.max >= 2);
 
-        // Aktifkan continuous autofocus jika didukung
         if (caps.focusMode && caps.focusMode.includes('continuous')) {
           track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
         }
 
         applyZoom();
         if (showFeedback) showToast('Kamera disegarkan');
-        manageScanLoops();
+        manageBarcodeLoop();
       } catch (err) {
         errMsg.textContent = 'Tidak dapat membuka kamera: ' + (err.message || 'Izin ditolak.');
         fallback.classList.add('show');
@@ -1381,7 +1445,7 @@
     async function toggleZoom() {
       state.zoomLevel = state.zoomLevel === 1 ? 2 : 1;
       await applyZoom();
-      showToast(state.zoomLevel === 2 ? 'Zoom 2x aktif (fokus barcode lebih tajam)' : 'Zoom 1x normal');
+      showToast(state.zoomLevel === 2 ? 'Zoom 2x aktif' : 'Zoom 1x normal');
     }
 
     async function applyZoom() {
@@ -1397,7 +1461,6 @@
           return;
         } catch (_) {}
       }
-      // Fallback zoom digital (terutama di iOS Safari)
       video.style.transform = `scale(${state.zoomLevel})`;
     }
 
@@ -1413,6 +1476,7 @@
     }
 
     function setScanMode(mode) {
+      if (state.isScanning) cancelActiveCoverScan();
       state.scanMode = mode;
       hideDetectPopup();
 
@@ -1423,21 +1487,12 @@
       reticle.classList.toggle('barcode-mode', mode === 'barcode');
       reticle.classList.toggle('barcode-live', mode === 'barcode');
 
-      // Di mode Barcode, live scan berjalan otomatis terus-menerus tanpa saklar Auto-Scan
-      document.getElementById('autoToggleWrap').style.opacity = mode === 'barcode' ? '0.35' : '1';
-      document.getElementById('autoScanSwitch').disabled = mode === 'barcode';
-
+      document.getElementById('nativeCamBtn').style.visibility = mode === 'cover' ? 'visible' : 'hidden';
       document.getElementById('scanHint').textContent = mode === 'cover'
-        ? 'Arahkan kamera belakang ke sampul depan buku'
-        : 'Live aktif • Arahkan barcode ISBN ke kotak (pakai 2x jika jauh)';
+        ? 'Posisikan sampul di kotak lalu tekan tombol foto'
+        : 'Live aktif • Arahkan barcode ISBN ke kotak';
 
-      manageScanLoops();
-    }
-
-    function onAutoScanToggle() {
-      state.autoScan = document.getElementById('autoScanSwitch').checked;
-      showToast(state.autoScan ? 'Auto-Scan AI aktif' : 'Mode Manual aktif');
-      manageScanLoops();
+      manageBarcodeLoop();
     }
 
     function stopBarcodeLoop() {
@@ -1447,26 +1502,15 @@
       }
     }
 
-    function manageScanLoops() {
-      clearInterval(state.autoTimer);
-      state.autoTimer = null;
+    function manageBarcodeLoop() {
       stopBarcodeLoop();
-
-      if (state.activeTab !== 'scan') return;
-
-      if (state.scanMode === 'barcode') {
+      if (state.activeTab === 'scan' && state.scanMode === 'barcode') {
         scheduleNextBarcodeTick();
-      } else if (state.autoScan) {
-        state.autoTimer = setInterval(() => {
-          if (state.activeTab === 'scan' && !state.isScanning && !state.isSheetOpen && state.stream) {
-            performScan(true);
-          }
-        }, state.autoInterval);
       }
     }
 
-    // ==================== CROP ROI AKURAT SESUAI KOTAK VIEWFINDER ====================
-    function drawReticleCropToCanvas(canvas, maxWidth, padRatio = 0.14) {
+    // ==================== CROP ROI SESUAI KOTAK ====================
+    function drawReticleCropToCanvas(canvas, maxWidth, padRatio = 0.12) {
       const video = document.getElementById('cameraVideo');
       const reticle = document.getElementById('reticle');
       const vw = video.videoWidth;
@@ -1502,7 +1546,18 @@
       return canvas;
     }
 
-    // ==================== LIVE BARCODE ISBN SUPER CEPAT ====================
+    function captureFullFrameDataUrl() {
+      const video = document.getElementById('cameraVideo');
+      if (!video.videoWidth || !video.videoHeight) return null;
+      const tmp = document.createElement('canvas');
+      const scale = Math.min(1, 720 / video.videoWidth);
+      tmp.width = Math.round(video.videoWidth * scale);
+      tmp.height = Math.round(video.videoHeight * scale);
+      tmp.getContext('2d').drawImage(video, 0, 0, tmp.width, tmp.height);
+      return tmp.toDataURL('image/jpeg', 0.72);
+    }
+
+    // ==================== LIVE BARCODE ISBN CEPAT ====================
     function scheduleNextBarcodeTick() {
       stopBarcodeLoop();
       if (state.activeTab !== 'scan' || state.scanMode !== 'barcode') return;
@@ -1519,7 +1574,7 @@
               if (code !== state.lastBarcodeCode || now - state.lastBarcodeAt > 2600) {
                 state.lastBarcodeCode = code;
                 state.lastBarcodeAt = now;
-                handleIsbnLookup(code, true);
+                handleIsbnLookup(code);
               }
             }
           } catch (_) {
@@ -1536,7 +1591,6 @@
       const cropped = drawReticleCropToCanvas(canvas, 680, 0.16);
       if (!cropped) return null;
 
-      // 1. Native BarcodeDetector (Android Chrome / Edge — super cepat <30ms)
       if (state.nativeBarcodeDetector) {
         try {
           const results = await state.nativeBarcodeDetector.detect(cropped);
@@ -1549,7 +1603,6 @@
         } catch (_) {}
       }
 
-      // 2. ZXing EAN-13 Reader langsung di canvas (cepat & akurat di iOS Safari)
       const reader = ensureZxingReader();
       if (reader && window.ZXing) {
         try {
@@ -1577,68 +1630,186 @@
       return null;
     }
 
-    // ==================== MANUAL SHUTTER & AI COVER SCAN ====================
+    // ==================== CAPTURE FOTO SAMPUL (MANUAL) ====================
     function triggerManualScan() {
-      if (!state.isScanning) performScan(false);
+      if (state.isScanning) return;
+
+      if (state.scanMode === 'barcode') {
+        scanBarcodeOnce();
+      } else {
+        captureAndScanCover();
+      }
     }
 
-    async function performScan(isAuto) {
+    async function scanBarcodeOnce() {
+      const code = await detectBarcodeFast();
+      if (code) {
+        handleIsbnLookup(code);
+      } else {
+        showDetectPopup({
+          type: 'warn',
+          title: 'Sudah Dicek • Barcode Belum Terbaca',
+          subtitle: 'Jauhkan sedikit HP lalu aktifkan Zoom 2x di kanan atas agar garis barcode tajam.'
+        });
+      }
+    }
+
+    function openNativeCamera() {
+      if (state.isScanning) return;
+      document.getElementById('nativeCameraInput').click();
+    }
+
+    function handleNativePhotoSelected(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.getElementById('captureCanvas');
+          const maxW = 540;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = Math.max(160, Math.round(img.width * scale));
+          canvas.height = Math.max(160, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
+          setFreezePreview(dataUrl, true);
+          sendCoverToAI(dataUrl.split(',')[1], dataUrl);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function captureAndScanCover() {
       const video = document.getElementById('cameraVideo');
       if (!video.videoWidth) {
-        if (!isAuto) showToast('Kamera belum siap');
+        showToast('Kamera belum siap');
         return;
       }
       if (!state.scriptUrl) {
-        if (!isAuto) {
-          showToast('Isi URL Apps Script dulu di Pengaturan');
-          switchTab('settings');
-        }
+        showToast('Isi URL Apps Script dulu di Pengaturan');
+        switchTab('settings');
         return;
       }
 
+      fireShutterFlash();
+      navigator.vibrate?.(20);
+
+      // Bekukan tampilan layar penuh agar tangan user bisa langsung rileks
+      const fullPreview = captureFullFrameDataUrl();
+      if (fullPreview) setFreezePreview(fullPreview, false);
+
+      // Crop khusus kotak sampul dan perkecil ke 540px (upload cepat & tetap terbaca tajam)
+      const canvas = document.getElementById('captureCanvas');
+      const cropped = drawReticleCropToCanvas(canvas, 540, 0.1);
+      if (!cropped) {
+        setFreezePreview(null);
+        return;
+      }
+
+      const croppedDataUrl = cropped.toDataURL('image/jpeg', 0.68);
+      const base64 = croppedDataUrl.split(',')[1];
+      sendCoverToAI(base64, croppedDataUrl);
+    }
+
+    function cancelActiveCoverScan() {
+      if (state.activeFetchController) {
+        state.activeFetchController.abort();
+        state.activeFetchController = null;
+      }
+      state.isScanning = false;
+      setAnalyzingUI(false);
+      setFreezePreview(null);
+      showToast('Foto dibatalkan, silakan foto ulang');
+    }
+
+    async function sendCoverToAI(base64, thumbDataUrl) {
+      hideDetectPopup();
       state.isScanning = true;
-      const reticle = document.getElementById('reticle');
-      const shutter = document.getElementById('shutterBtn');
-      const hint = document.getElementById('scanHint');
-      reticle.classList.add('scanning');
-      shutter.classList.add('busy');
+      setAnalyzingUI(true);
+
+      const controller = new AbortController();
+      state.activeFetchController = controller;
 
       try {
-        if (state.scanMode === 'barcode') {
-          hint.textContent = 'Membaca barcode ISBN...';
-          const code = await detectBarcodeFast();
-          if (code) {
-            handleIsbnLookup(code, false);
-          } else if (!isAuto) {
-            showDetectPopup({
-              type: 'warn',
-              title: 'Sudah Dicek • Barcode Belum Terbaca',
-              subtitle: 'Jauhkan sedikit HP lalu aktifkan Zoom 2x di kanan atas agar garis barcode tajam.',
-              isAuto: false
-            });
+        const res = await fetch(state.scriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            action: 'scanCover',
+            imageBase64: base64,
+            mimeType: 'image/jpeg'
+          })
+        });
+
+        const data = await res.json();
+        if (!data.ok) {
+          showDetectPopup({
+            type: 'error',
+            title: 'Kendala AI Vision',
+            subtitle: data.error || 'Gagal menghubungi server Apps Script.',
+            thumbUrl: thumbDataUrl
+          });
+          return;
+        }
+
+        if (data.matched && data.book) {
+          hideDetectPopup();
+          playBeep(true);
+          navigator.vibrate?.(45);
+          let idx = state.books.findIndex(b => b.key === data.book.key);
+          if (idx === -1) {
+            state.books.push(data.book);
+            idx = state.books.length - 1;
           }
+          openBookSheet({
+            matched: true,
+            bookIndex: idx,
+            sourceLabel: `Foto Sampul • Kecocokan ${data.confidence || 90}%`
+          });
+          return;
+        }
+
+        if (!data.isBook) {
+          showDetectPopup({
+            type: 'warn',
+            title: 'Sudah Dicek • Buku Tidak Terdeteksi',
+            subtitle: 'Foto kurang jelas atau bukan sampul buku. Silakan foto ulang.',
+            thumbUrl: thumbDataUrl
+          });
         } else {
-          hint.textContent = 'Sedang mengecek sampul dengan AI...';
-          await scanCoverWithAI(isAuto);
+          const subText = data.detectedTitle
+            ? `Terbaca "${data.detectedTitle}" — tidak ada di daftar Spreadsheet.`
+            : (data.reason || 'Judul pada sampul tidak cocok dengan data di Spreadsheet.');
+          showDetectPopup({
+            type: 'error',
+            title: 'Sudah Dicek • Tidak Ada di Database',
+            subtitle: subText,
+            thumbUrl: thumbDataUrl
+          });
         }
       } catch (err) {
+        if (err && err.name === 'AbortError') return;
         showDetectPopup({
           type: 'error',
-          title: 'Gagal Mengecek Buku',
+          title: 'Gagal Mengecek Foto',
           subtitle: err.message || 'Periksa koneksi internet Anda.',
-          isAuto
+          thumbUrl: thumbDataUrl
         });
       } finally {
+        state.activeFetchController = null;
         state.isScanning = false;
-        reticle.classList.remove('scanning');
-        shutter.classList.remove('busy');
-        hint.textContent = state.scanMode === 'cover'
-          ? 'Arahkan kamera belakang ke sampul depan buku'
-          : 'Live aktif • Arahkan barcode ISBN ke kotak (pakai 2x jika jauh)';
+        setAnalyzingUI(false);
+        setFreezePreview(null);
       }
     }
 
-    function handleIsbnLookup(rawCode, isAuto = false) {
+    function handleIsbnLookup(rawCode) {
       const clean = normalizeIsbn(rawCode);
       const idx = state.books.findIndex(b => {
         const dbIsbn = normalizeIsbn(b.isbn);
@@ -1655,79 +1826,14 @@
         showDetectPopup({
           type: 'error',
           title: 'Sudah Dicek • ISBN Tidak Terdaftar',
-          subtitle: `ISBN ${rawCode} terbaca, tetapi tidak ada dalam daftar Spreadsheet.`,
-          isAuto
+          subtitle: `ISBN ${rawCode} terbaca, tetapi tidak ada dalam daftar Spreadsheet.`
         });
       }
     }
 
     function openManualIsbnPrompt() {
       const input = prompt('Masukkan nomor ISBN (dengan atau tanpa tanda strip):');
-      if (input && input.trim()) handleIsbnLookup(input.trim(), false);
-    }
-
-    async function scanCoverWithAI(isAuto) {
-      const canvas = document.getElementById('captureCanvas');
-      const cropped = drawReticleCropToCanvas(canvas, 760, 0.12);
-      if (!cropped) return;
-      const base64 = cropped.toDataURL('image/jpeg', 0.78).split(',')[1];
-
-      const res = await fetch(state.scriptUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'scanCover',
-          imageBase64: base64,
-          mimeType: 'image/jpeg'
-        })
-      });
-
-      const data = await res.json();
-      if (!data.ok) {
-        showDetectPopup({
-          type: 'error',
-          title: 'Kendala AI Vision',
-          subtitle: data.error || 'Gagal menghubungi server Apps Script.',
-          isAuto
-        });
-        return;
-      }
-
-      if (data.matched && data.book) {
-        hideDetectPopup();
-        playBeep(true);
-        navigator.vibrate?.(45);
-        let idx = state.books.findIndex(b => b.key === data.book.key);
-        if (idx === -1) {
-          state.books.push(data.book);
-          idx = state.books.length - 1;
-        }
-        openBookSheet({
-          matched: true,
-          bookIndex: idx,
-          sourceLabel: `AI Vision • Kecocokan ${data.confidence || 90}%`
-        });
-        return;
-      }
-
-      if (!data.isBook) {
-        showDetectPopup({
-          type: 'warn',
-          title: 'Sudah Dicek • Buku Tidak Terdeteksi',
-          subtitle: 'Sampul belum terbaca jelas. Posisikan penuh di dalam bingkai & cukup cahaya.',
-          isAuto
-        });
-      } else {
-        const subText = data.detectedTitle
-          ? `Terbaca "${data.detectedTitle}" — tidak ada di daftar Spreadsheet.`
-          : (data.reason || 'Judul pada sampul tidak cocok dengan data di Spreadsheet.');
-        showDetectPopup({
-          type: 'error',
-          title: 'Sudah Dicek • Tidak Ada di Database',
-          subtitle: subText,
-          isAuto
-        });
-      }
+      if (input && input.trim()) handleIsbnLookup(input.trim());
     }
 
     // ==================== BOTTOM SHEET ====================
@@ -1981,13 +2087,6 @@
       state.scriptUrl = url;
       localStorage.setItem('perpus_script_url', url);
       loadBooks(true);
-    }
-
-    function saveInterval() {
-      state.autoInterval = Number(document.getElementById('intervalSelect').value);
-      localStorage.setItem('perpus_auto_interval', String(state.autoInterval));
-      manageScanLoops();
-      showToast('Interval diperbarui');
     }
   </script>
 </body>
