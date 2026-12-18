@@ -7,7 +7,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PerpusScan" />
   <title>PerpusScan — Cek Buku Perpustakaan</title>
-  <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js" defer></script>
+  <!-- ZXing EAN-13 cepat & ringan untuk fallback iOS Safari -->
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <style>
     :root {
       --ios-bg: #F2F2F7;
@@ -19,7 +20,7 @@
       --ios-text: #000000;
       --ios-secondary: #8E8E93;
       --ios-sep: rgba(60, 60, 67, 0.12);
-      --glass-dark: rgba(24, 24, 28, 0.62);
+      --glass-dark: rgba(24, 24, 28, 0.64);
       --spring: cubic-bezier(0.32, 0.72, 0, 1);
       --safe-top: env(safe-area-inset-top, 16px);
       --safe-bottom: env(safe-area-inset-bottom, 16px);
@@ -63,10 +64,10 @@
     }
     .view.active {
       display: flex;
-      animation: fadeView 0.28s var(--spring);
+      animation: fadeView 0.25s var(--spring);
     }
     @keyframes fadeView {
-      from { opacity: 0; transform: scale(0.985); }
+      from { opacity: 0; transform: scale(0.988); }
       to { opacity: 1; transform: scale(1); }
     }
 
@@ -76,12 +77,19 @@
       color: #fff;
     }
 
-    #cameraVideo {
+    .video-stage {
       position: absolute;
       inset: 0;
+      overflow: hidden;
+      background: #0d0d0f;
+    }
+
+    #cameraVideo {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      transform-origin: center center;
+      transition: transform 0.25s var(--spring);
       background: #111;
     }
 
@@ -92,7 +100,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.68), rgba(0,0,0,0));
+      background: linear-gradient(to bottom, rgba(0,0,0,0.72), rgba(0,0,0,0));
     }
 
     .hud-row {
@@ -100,6 +108,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
     }
 
     .status-pill {
@@ -127,14 +141,17 @@
     .dot.err { background: var(--ios-red); box-shadow: 0 0 8px var(--ios-red); }
 
     .icon-glass-btn {
-      width: 36px;
       height: 36px;
-      border-radius: 50%;
-      border: 0.5px solid rgba(255,255,255,0.2);
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 0.5px solid rgba(255,255,255,0.22);
       background: var(--glass-dark);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       color: #fff;
+      font-size: 12px;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -149,7 +166,7 @@
       grid-template-columns: 1fr 1fr;
       padding: 3px;
       border-radius: 12px;
-      background: rgba(20, 20, 24, 0.65);
+      background: rgba(20, 20, 24, 0.68);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
       border: 0.5px solid rgba(255,255,255,0.16);
@@ -187,15 +204,17 @@
       width: 78%;
       max-width: 310px;
       aspect-ratio: 3 / 4;
-      max-height: 48vh;
+      max-height: 46vh;
       border-radius: 24px;
       position: relative;
-      transition: all 0.35s var(--spring);
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.28);
+      transition: all 0.32s var(--spring);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.3);
     }
     .reticle.barcode-mode {
-      aspect-ratio: 16 / 7;
-      max-height: 150px;
+      width: 86%;
+      max-width: 350px;
+      aspect-ratio: 16 / 6.5;
+      max-height: 145px;
       border-radius: 18px;
     }
 
@@ -206,9 +225,10 @@
       border-color: rgba(255,255,255,0.92);
       border-style: solid;
       border-width: 0;
-      transition: border-color 0.25s;
+      transition: border-color 0.22s;
     }
     .reticle.scanning .corner { border-color: #FFD60A; }
+    .reticle.barcode-live .corner { border-color: #30D158; }
     .reticle.miss-warn .corner { border-color: var(--ios-orange); }
     .reticle.miss-error .corner { border-color: var(--ios-red); }
 
@@ -230,25 +250,36 @@
     }
     .reticle.scanning .scan-laser {
       opacity: 1;
-      animation: scanSweep 1.5s ease-in-out infinite alternate;
+      animation: scanSweep 1.4s ease-in-out infinite alternate;
+    }
+    .reticle.barcode-live .scan-laser {
+      opacity: 0.9;
+      background: linear-gradient(90deg, transparent, #34C759, #5AC8FA, #34C759, transparent);
+      box-shadow: 0 0 14px #34C759;
+      top: 50%;
+      animation: barcodePulse 1.2s ease-in-out infinite;
     }
     @keyframes scanSweep {
       from { top: 8%; }
       to { top: 90%; }
+    }
+    @keyframes barcodePulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
     }
 
     .scan-hint {
       margin-top: 14px;
       padding: 7px 14px;
       border-radius: 999px;
-      background: rgba(0, 0, 0, 0.56);
+      background: rgba(0, 0, 0, 0.58);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 500;
-      color: rgba(255,255,255,0.92);
+      color: rgba(255,255,255,0.94);
       text-align: center;
-      max-width: 88%;
+      max-width: 90%;
     }
 
     /* ================= MINI POP-UP TIDAK TERDETEKSI ================= */
@@ -263,37 +294,30 @@
       gap: 11px;
       padding: 12px 14px;
       border-radius: 18px;
-      background: rgba(26, 26, 30, 0.88);
+      background: rgba(26, 26, 30, 0.9);
       backdrop-filter: blur(24px) saturate(180%);
       -webkit-backdrop-filter: blur(24px) saturate(180%);
       border: 0.8px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
       color: #fff;
       opacity: 0;
       transform: translateY(16px) scale(0.96);
       pointer-events: none;
-      transition: opacity 0.26s var(--spring), transform 0.32s var(--spring);
+      transition: opacity 0.24s var(--spring), transform 0.3s var(--spring);
     }
     .detect-popup.show {
       opacity: 1;
       transform: translateY(0) scale(1);
       pointer-events: auto;
     }
-    .detect-popup.pulse {
-      animation: popupPulse 0.32s var(--spring);
-    }
+    .detect-popup.pulse { animation: popupPulse 0.3s var(--spring); }
     @keyframes popupPulse {
       0% { transform: scale(0.96); }
       55% { transform: scale(1.02); }
       100% { transform: scale(1); }
     }
-
-    .detect-popup.warn {
-      border-color: rgba(255, 149, 0, 0.55);
-    }
-    .detect-popup.error {
-      border-color: rgba(255, 59, 48, 0.58);
-    }
+    .detect-popup.warn { border-color: rgba(255, 149, 0, 0.55); }
+    .detect-popup.error { border-color: rgba(255, 59, 48, 0.6); }
 
     .dp-icon {
       flex: 0 0 auto;
@@ -307,19 +331,10 @@
       font-weight: 800;
       margin-top: 1px;
     }
-    .detect-popup.warn .dp-icon {
-      background: rgba(255, 149, 0, 0.22);
-      color: #FFB340;
-    }
-    .detect-popup.error .dp-icon {
-      background: rgba(255, 59, 48, 0.24);
-      color: #FF6961;
-    }
+    .detect-popup.warn .dp-icon { background: rgba(255, 149, 0, 0.22); color: #FFB340; }
+    .detect-popup.error .dp-icon { background: rgba(255, 59, 48, 0.24); color: #FF6961; }
 
-    .dp-body {
-      flex: 1;
-      min-width: 0;
-    }
+    .dp-body { flex: 1; min-width: 0; }
     .dp-top {
       display: flex;
       align-items: center;
@@ -327,12 +342,7 @@
       gap: 6px;
       margin-bottom: 3px;
     }
-    .dp-title {
-      font-size: 13.5px;
-      font-weight: 700;
-      line-height: 1.25;
-      color: #fff;
-    }
+    .dp-title { font-size: 13.5px; font-weight: 700; line-height: 1.25; color: #fff; }
     .dp-meta {
       flex: 0 0 auto;
       font-size: 10.5px;
@@ -346,9 +356,9 @@
     .dp-sub {
       font-size: 12.2px;
       line-height: 1.38;
-      color: rgba(255, 255, 255, 0.78);
+      color: rgba(255, 255, 255, 0.8);
       display: -webkit-box;
-      -webkit-line-clamp: 2;
+      -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
@@ -362,13 +372,11 @@
       background: rgba(255, 255, 255, 0.14);
       color: rgba(255, 255, 255, 0.8);
       font-size: 14px;
-      line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
-    .dp-close:active { transform: scale(0.9); }
 
     .camera-fallback {
       position: absolute;
@@ -389,7 +397,7 @@
       position: relative;
       z-index: 10;
       padding: 12px 20px calc(var(--safe-bottom) + 86px);
-      background: linear-gradient(to top, rgba(0,0,0,0.82) 30%, rgba(0,0,0,0));
+      background: linear-gradient(to top, rgba(0,0,0,0.84) 30%, rgba(0,0,0,0));
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -406,7 +414,7 @@
     .auto-toggle-label {
       font-size: 11px;
       font-weight: 600;
-      color: rgba(255,255,255,0.8);
+      color: rgba(255,255,255,0.82);
       text-transform: uppercase;
       letter-spacing: 0.4px;
     }
@@ -501,12 +509,7 @@
       align-items: center;
       justify-content: space-between;
     }
-    .ios-large-title {
-      margin: 0;
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: -0.6px;
-    }
+    .ios-large-title { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.6px; }
     .ios-text-btn {
       border: none;
       background: transparent;
@@ -537,27 +540,10 @@
       align-items: baseline;
       margin-bottom: 10px;
     }
-    .summary-big {
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-    }
-    .summary-big span {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--ios-secondary);
-    }
-    .summary-pct {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--ios-green);
-    }
-    .progress-track {
-      height: 8px;
-      border-radius: 999px;
-      background: #E5E5EA;
-      overflow: hidden;
-    }
+    .summary-big { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
+    .summary-big span { font-size: 14px; font-weight: 500; color: var(--ios-secondary); }
+    .summary-pct { font-size: 15px; font-weight: 700; color: var(--ios-green); }
+    .progress-track { height: 8px; border-radius: 999px; background: #E5E5EA; overflow: hidden; }
     .progress-fill {
       height: 100%;
       width: 0%;
@@ -566,10 +552,7 @@
       transition: width 0.5s var(--spring);
     }
 
-    .search-box {
-      position: relative;
-      margin-bottom: 12px;
-    }
+    .search-box { position: relative; margin-bottom: 12px; }
     .search-box input {
       width: 100%;
       padding: 10px 14px 10px 38px;
@@ -635,10 +618,7 @@
       border-radius: 8px;
       cursor: pointer;
     }
-    .seg-light button.active {
-      background: #fff;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-    }
+    .seg-light button.active { background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
 
     .book-list {
       background: var(--ios-card);
@@ -672,11 +652,7 @@
       font-size: 11px;
       font-weight: 700;
     }
-    .urut-tag {
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--ios-secondary);
-    }
+    .urut-tag { font-size: 11.5px; font-weight: 600; color: var(--ios-secondary); }
     .qty-tag {
       font-size: 11px;
       font-weight: 600;
@@ -685,18 +661,8 @@
       background: rgba(255, 149, 0, 0.14);
       color: #C97000;
     }
-    .book-title {
-      font-size: 15px;
-      font-weight: 600;
-      line-height: 1.3;
-      color: var(--ios-text);
-      margin-bottom: 3px;
-    }
-    .book-author {
-      font-size: 12.5px;
-      color: #636366;
-      margin-bottom: 3px;
-    }
+    .book-title { font-size: 15px; font-weight: 600; line-height: 1.3; margin-bottom: 3px; }
+    .book-author { font-size: 12.5px; color: #636366; margin-bottom: 3px; }
     .book-isbn {
       font-size: 12px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -716,12 +682,7 @@
     .status-toggle-btn.ada { background: rgba(52, 199, 89, 0.16); color: #1D8A38; }
     .status-toggle-btn.belum { background: rgba(142, 142, 147, 0.16); color: #636366; }
 
-    .empty-state {
-      text-align: center;
-      padding: 36px 20px;
-      color: var(--ios-secondary);
-      font-size: 14px;
-    }
+    .empty-state { text-align: center; padding: 36px 20px; color: var(--ios-secondary); font-size: 14px; }
 
     /* ================= SETTINGS ================= */
     .ios-group-title {
@@ -732,12 +693,7 @@
       margin: 16px 0 7px 14px;
       letter-spacing: 0.3px;
     }
-    .ios-group {
-      background: var(--ios-card);
-      border-radius: 16px;
-      overflow: hidden;
-      margin-bottom: 14px;
-    }
+    .ios-group { background: var(--ios-card); border-radius: 16px; overflow: hidden; margin-bottom: 14px; }
     .ios-row {
       padding: 13px 16px;
       border-bottom: 0.5px solid var(--ios-sep);
@@ -745,11 +701,7 @@
       flex-direction: column;
       gap: 6px;
     }
-    .ios-row.inline {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-    }
+    .ios-row.inline { flex-direction: row; align-items: center; justify-content: space-between; }
     .ios-row:last-child { border-bottom: none; }
     .ios-row label { font-size: 14px; font-weight: 600; }
     .ios-input, .ios-select {
@@ -764,11 +716,7 @@
       user-select: text;
     }
     .ios-input:focus { border-color: var(--ios-blue); background: #fff; }
-    .ios-helper {
-      font-size: 12px;
-      color: var(--ios-secondary);
-      line-height: 1.45;
-    }
+    .ios-helper { font-size: 12px; color: var(--ios-secondary); line-height: 1.45; }
 
     .ios-primary-btn {
       width: 100%;
@@ -784,10 +732,7 @@
     }
     .ios-primary-btn:active { transform: scale(0.98); opacity: 0.88; }
     .ios-primary-btn.green { background: var(--ios-green); }
-    .ios-primary-btn.secondary {
-      background: rgba(118, 118, 128, 0.14);
-      color: var(--ios-text);
-    }
+    .ios-primary-btn.secondary { background: rgba(118, 118, 128, 0.14); color: var(--ios-text); }
 
     /* ================= FLOATING TAB BAR ================= */
     .tab-bar-wrap {
@@ -810,10 +755,7 @@
       border: 0.5px solid rgba(255,255,255,0.65);
       box-shadow: 0 10px 30px rgba(0,0,0,0.16);
     }
-    .tab-bar.dark-mode {
-      background: rgba(28, 28, 32, 0.78);
-      border-color: rgba(255,255,255,0.16);
-    }
+    .tab-bar.dark-mode { background: rgba(28, 28, 32, 0.78); border-color: rgba(255,255,255,0.16); }
     .tab-btn {
       border: none;
       background: transparent;
@@ -866,21 +808,8 @@
     }
     .bottom-sheet.open { transform: translateY(0); }
 
-    .sheet-handle {
-      width: 40px;
-      height: 5px;
-      border-radius: 999px;
-      background: #D1D1D6;
-      margin: 0 auto 14px;
-    }
-
-    .sheet-badge-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
+    .sheet-handle { width: 40px; height: 5px; border-radius: 999px; background: #D1D1D6; margin: 0 auto 14px; }
+    .sheet-badge-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
     .match-badge {
       display: inline-flex;
       align-items: center;
@@ -891,19 +820,9 @@
       font-weight: 700;
     }
     .match-badge.ok { background: rgba(52,199,89,0.16); color: #1B8735; }
-    .match-badge.miss { background: rgba(255,59,48,0.14); color: #D7261C; }
 
-    .koli-hero {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .koli-box {
-      background: #F2F2F7;
-      border-radius: 16px;
-      padding: 12px 14px;
-    }
+    .koli-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .koli-box { background: #F2F2F7; border-radius: 16px; padding: 12px 14px; }
     .koli-box.accent { background: rgba(0, 122, 255, 0.1); }
     .koli-box-label {
       font-size: 11px;
@@ -914,11 +833,7 @@
       margin-bottom: 4px;
     }
     .koli-box.accent .koli-box-label { color: var(--ios-blue); }
-    .koli-box-val {
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-    }
+    .koli-box-val { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
     .koli-box.accent .koli-box-val { color: var(--ios-blue); }
 
     .detail-card {
@@ -930,34 +845,11 @@
       flex-direction: column;
       gap: 10px;
     }
-    .detail-label {
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--ios-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-    }
-    .detail-value {
-      font-size: 15.5px;
-      font-weight: 700;
-      line-height: 1.35;
-      margin-top: 2px;
-    }
-    .detail-value.sub {
-      font-size: 13.5px;
-      font-weight: 500;
-      color: #48484A;
-    }
-    .detail-value.mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 15px;
-    }
-
-    .sheet-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    .detail-label { font-size: 11.5px; font-weight: 600; color: var(--ios-secondary); text-transform: uppercase; letter-spacing: 0.3px; }
+    .detail-value { font-size: 15.5px; font-weight: 700; line-height: 1.35; margin-top: 2px; }
+    .detail-value.sub { font-size: 13.5px; font-weight: 500; color: #48484A; }
+    .detail-value.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; }
+    .sheet-actions { display: flex; flex-direction: column; gap: 10px; }
 
     .toast {
       position: absolute;
@@ -982,17 +874,20 @@
     }
     .toast.show { transform: translate(-50%, 0); }
 
-    canvas#captureCanvas { display: none; }
+    canvas#captureCanvas, canvas#barcodeCanvas { display: none; }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <div id="toast" class="toast">Tersimpan</div>
     <canvas id="captureCanvas"></canvas>
+    <canvas id="barcodeCanvas"></canvas>
 
     <!-- ==================== VIEW 1: SCANNER ==================== -->
     <section id="view-scan" class="view active">
-      <video id="cameraVideo" autoplay playsinline muted></video>
+      <div class="video-stage">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+      </div>
 
       <div id="cameraFallback" class="camera-fallback">
         <div style="font-size:44px">📷</div>
@@ -1000,7 +895,7 @@
         <div id="cameraErrorMsg" style="font-size:13.5px;color:rgba(255,255,255,0.72);line-height:1.5">
           Izinkan akses kamera belakang dan pastikan web dibuka melalui HTTPS (GitHub Pages).
         </div>
-        <button class="ios-primary-btn" style="max-width:220px" onclick="startCamera()">Aktifkan Kamera</button>
+        <button class="ios-primary-btn" style="max-width:220px" onclick="startCamera(true)">Aktifkan Kamera</button>
       </div>
 
       <div class="scan-top-hud">
@@ -1009,11 +904,20 @@
             <span class="dot warn" id="connDot"></span>
             <span id="connText">Menghubungkan...</span>
           </div>
-          <button class="icon-glass-btn" id="torchBtn" title="Senter" onclick="toggleTorch()" style="display:none">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
-          </button>
+          <div class="hud-actions">
+            <button class="icon-glass-btn" id="zoomBtn" title="Perbesar Kamera" onclick="toggleZoom()">1x</button>
+            <button class="icon-glass-btn" id="torchBtn" title="Senter" onclick="toggleTorch()" style="display:none">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+            </button>
+            <button class="icon-glass-btn" title="Segarkan Kamera" onclick="startCamera(true)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div class="seg-dark">
@@ -1033,7 +937,7 @@
         <div id="scanHint" class="scan-hint">Arahkan kamera belakang ke sampul depan buku</div>
       </div>
 
-      <!-- Mini Pop-up Status Pemeriksaan (Jika Tidak Terdeteksi / Tidak Ada di DB) -->
+      <!-- Mini Pop-up Status Pemeriksaan -->
       <div id="detectPopup" class="detect-popup warn" role="status" aria-live="polite">
         <div id="dpIcon" class="dp-icon">!</div>
         <div class="dp-body">
@@ -1047,8 +951,8 @@
       </div>
 
       <div class="scan-controls">
-        <div class="auto-toggle-box">
-          <span class="auto-toggle-label">Auto-Scan</span>
+        <div class="auto-toggle-box" id="autoToggleWrap">
+          <span class="auto-toggle-label" id="autoToggleLabel">Auto-Scan</span>
           <label class="ios-switch">
             <input type="checkbox" id="autoScanSwitch" onchange="onAutoScanToggle()" />
             <span class="ios-slider"></span>
@@ -1122,7 +1026,7 @@
             <label for="scriptUrlInput">URL Web App Google Apps Script</label>
             <input id="scriptUrlInput" class="ios-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
             <div class="ios-helper">
-              URL sudah tertanam otomatis. Ubah hanya jika Anda membuat deployment Apps Script baru.
+              URL sudah tertanam otomatis. Ubah hanya jika Anda membuat deployment baru.
             </div>
           </div>
           <div class="ios-row">
@@ -1206,36 +1110,94 @@
       scriptUrl: getInitialUrl(),
       autoInterval: Number(localStorage.getItem('perpus_auto_interval') || 3500),
       activeTab: 'scan',
-      scanMode: 'cover',
+      scanMode: 'cover', // 'cover' | 'barcode'
       autoScan: false,
       isScanning: false,
       isSheetOpen: false,
+      cameraStarting: false,
       torchOn: false,
+      zoomLevel: 1,
+      hwZoomSupported: false,
       stream: null,
       videoTrack: null,
       autoTimer: null,
+      barcodeLoopTimer: null,
+      barcodeBusy: false,
+      lastBarcodeCode: '',
+      lastBarcodeAt: 0,
       popupTimer: null,
       reticleFlashTimer: null,
       scanCheckCount: 0,
       books: [],
       selectedKoli: 'ALL',
       statusFilter: 'ALL',
-      connected: false
+      connected: false,
+      nativeBarcodeDetector: null,
+      zxingReader: null,
+      zxingHints: null
     };
 
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('scriptUrlInput').value = state.scriptUrl;
       document.getElementById('intervalSelect').value = String(state.autoInterval);
+      initBarcodeEngines();
       loadBooks(false);
-      startCamera();
+      startCamera(false);
     });
+
+    // Pulihkan kamera otomatis saat HP kembali aktif dari sleep / ganti aplikasi
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.activeTab === 'scan') {
+        ensureCameraAlive();
+      } else if (document.visibilityState === 'hidden') {
+        stopBarcodeLoop();
+      }
+    });
+
+    function initBarcodeEngines() {
+      if ('BarcodeDetector' in window) {
+        try {
+          state.nativeBarcodeDetector = new BarcodeDetector({ formats: ['ean_13', 'ean_8'] });
+        } catch (_) {}
+      }
+    }
+
+    function ensureZxingReader() {
+      if (state.zxingReader || !window.ZXing) return state.zxingReader;
+      try {
+        const hints = new Map();
+        hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13]);
+        hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+        state.zxingHints = hints;
+        state.zxingReader = new ZXing.EAN13Reader();
+      } catch (_) {}
+      return state.zxingReader;
+    }
+
+    function playBeep(ok = true) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = ok ? 1480 : 420;
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.12);
+      } catch (_) {}
+    }
 
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
       clearTimeout(t._timer);
-      t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2400);
     }
 
     function formatClockNow() {
@@ -1260,11 +1222,9 @@
       metaEl.textContent = `Cek #${state.scanCheckCount} • ${formatClockNow()}`;
       subEl.textContent = subtitle;
 
-      // Trigger animasi halus setiap kali pengecekan baru selesai
       void popup.offsetWidth;
       popup.classList.add('show', 'pulse');
 
-      // Kilatan warna singkat di bingkai kamera
       reticle.classList.remove('miss-warn', 'miss-error');
       reticle.classList.add(type === 'error' ? 'miss-error' : 'miss-warn');
       clearTimeout(state.reticleFlashTimer);
@@ -1272,13 +1232,10 @@
         reticle.classList.remove('miss-warn', 'miss-error');
       }, 900);
 
-      // Getar ringan sebagai tanda sistem sudah selesai mengecek
       navigator.vibrate?.(isAuto ? 18 : [25, 35, 25]);
 
       clearTimeout(state.popupTimer);
-      state.popupTimer = setTimeout(() => {
-        hideDetectPopup();
-      }, 4500);
+      state.popupTimer = setTimeout(hideDetectPopup, 4800);
     }
 
     function hideDetectPopup() {
@@ -1297,6 +1254,16 @@
       return String(val || '').replace(/[^0-9Xx]/g, '').toUpperCase();
     }
 
+    function isValidEan13(code) {
+      if (!/^\d{13}$/.test(code)) return false;
+      let sum = 0;
+      for (let i = 0; i < 12; i++) {
+        sum += Number(code[i]) * (i % 2 === 0 ? 1 : 3);
+      }
+      const check = (10 - (sum % 10)) % 10;
+      return check === Number(code[12]);
+    }
+
     function switchTab(tab) {
       state.activeTab = tab;
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -1307,31 +1274,72 @@
 
       document.getElementById('tabBar').classList.toggle('dark-mode', tab === 'scan');
 
-      if (tab !== 'scan') hideDetectPopup();
+      if (tab === 'scan') {
+        ensureCameraAlive();
+      } else {
+        hideDetectPopup();
+        stopBarcodeLoop();
+      }
+
       if (tab === 'list') {
         renderKoliChips();
         renderBookList();
       }
-      manageAutoTimer();
+      manageScanLoops();
     }
 
-    // ==================== CAMERA ====================
-    async function startCamera() {
+    // ==================== CAMERA (STABIL & ANTI-BUG) ====================
+    function ensureCameraAlive() {
+      const video = document.getElementById('cameraVideo');
+      const dead = !state.stream || !state.videoTrack || state.videoTrack.readyState !== 'live' || !video.srcObject;
+      if (dead) {
+        startCamera(false);
+      } else if (video.paused) {
+        video.play().catch(() => startCamera(false));
+      }
+      manageScanLoops();
+    }
+
+    async function startCamera(showFeedback = false) {
+      if (state.cameraStarting) return;
+      state.cameraStarting = true;
+
       const fallback = document.getElementById('cameraFallback');
       const errMsg = document.getElementById('cameraErrorMsg');
       fallback.classList.remove('show');
 
       try {
-        if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+        if (state.stream) {
+          state.stream.getTracks().forEach(t => t.stop());
+          state.stream = null;
+          state.videoTrack = null;
+        }
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 1920 }
+        // Gunakan resolusi standar 16:9 yang paling stabil di Android & iPhone
+        const constraintLevels = [
+          {
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            },
+            audio: false
           },
-          audio: false
-        });
+          { video: { facingMode: 'environment' }, audio: false },
+          { video: true, audio: false }
+        ];
+
+        let stream = null;
+        let lastErr = null;
+        for (const c of constraintLevels) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia(c);
+            break;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        if (!stream) throw lastErr || new Error('Kamera tidak tersedia');
 
         state.stream = stream;
         const video = document.getElementById('cameraVideo');
@@ -1340,12 +1348,57 @@
 
         const track = stream.getVideoTracks()[0];
         state.videoTrack = track;
+        state.torchOn = false;
+        document.getElementById('torchBtn').classList.remove('on');
+
+        // Pulihkan otomatis bila OS memutus kamera
+        track.onended = () => {
+          if (state.activeTab === 'scan' && document.visibilityState === 'visible') {
+            setTimeout(() => startCamera(false), 600);
+          }
+        };
+
         const caps = track.getCapabilities ? track.getCapabilities() : {};
         document.getElementById('torchBtn').style.display = caps.torch ? 'flex' : 'none';
+        state.hwZoomSupported = Boolean(caps.zoom && caps.zoom.max >= 2);
+
+        // Aktifkan continuous autofocus jika didukung
+        if (caps.focusMode && caps.focusMode.includes('continuous')) {
+          track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+        }
+
+        applyZoom();
+        if (showFeedback) showToast('Kamera disegarkan');
+        manageScanLoops();
       } catch (err) {
         errMsg.textContent = 'Tidak dapat membuka kamera: ' + (err.message || 'Izin ditolak.');
         fallback.classList.add('show');
+      } finally {
+        state.cameraStarting = false;
       }
+    }
+
+    async function toggleZoom() {
+      state.zoomLevel = state.zoomLevel === 1 ? 2 : 1;
+      await applyZoom();
+      showToast(state.zoomLevel === 2 ? 'Zoom 2x aktif (fokus barcode lebih tajam)' : 'Zoom 1x normal');
+    }
+
+    async function applyZoom() {
+      const btn = document.getElementById('zoomBtn');
+      const video = document.getElementById('cameraVideo');
+      btn.textContent = `${state.zoomLevel}x`;
+      btn.classList.toggle('on', state.zoomLevel > 1);
+
+      if (state.videoTrack && state.hwZoomSupported) {
+        try {
+          await state.videoTrack.applyConstraints({ advanced: [{ zoom: state.zoomLevel }] });
+          video.style.transform = 'scale(1)';
+          return;
+        } catch (_) {}
+      }
+      // Fallback zoom digital (terutama di iOS Safari)
+      video.style.transform = `scale(${state.zoomLevel})`;
     }
 
     async function toggleTorch() {
@@ -1362,51 +1415,173 @@
     function setScanMode(mode) {
       state.scanMode = mode;
       hideDetectPopup();
+
       document.getElementById('modeCoverBtn').classList.toggle('active', mode === 'cover');
       document.getElementById('modeBarcodeBtn').classList.toggle('active', mode === 'barcode');
-      document.getElementById('reticle').classList.toggle('barcode-mode', mode === 'barcode');
+
+      const reticle = document.getElementById('reticle');
+      reticle.classList.toggle('barcode-mode', mode === 'barcode');
+      reticle.classList.toggle('barcode-live', mode === 'barcode');
+
+      // Di mode Barcode, live scan berjalan otomatis terus-menerus tanpa saklar Auto-Scan
+      document.getElementById('autoToggleWrap').style.opacity = mode === 'barcode' ? '0.35' : '1';
+      document.getElementById('autoScanSwitch').disabled = mode === 'barcode';
+
       document.getElementById('scanHint').textContent = mode === 'cover'
         ? 'Arahkan kamera belakang ke sampul depan buku'
-        : 'Arahkan ke barcode ISBN di sampul belakang buku';
-      manageAutoTimer();
+        : 'Live aktif • Arahkan barcode ISBN ke kotak (pakai 2x jika jauh)';
+
+      manageScanLoops();
     }
 
     function onAutoScanToggle() {
       state.autoScan = document.getElementById('autoScanSwitch').checked;
-      showToast(state.autoScan ? 'Auto-Scan Live aktif' : 'Mode Manual aktif');
-      manageAutoTimer();
+      showToast(state.autoScan ? 'Auto-Scan AI aktif' : 'Mode Manual aktif');
+      manageScanLoops();
     }
 
-    function manageAutoTimer() {
+    function stopBarcodeLoop() {
+      if (state.barcodeLoopTimer) {
+        clearTimeout(state.barcodeLoopTimer);
+        state.barcodeLoopTimer = null;
+      }
+    }
+
+    function manageScanLoops() {
       clearInterval(state.autoTimer);
       state.autoTimer = null;
-      if (!state.autoScan || state.activeTab !== 'scan') return;
+      stopBarcodeLoop();
 
-      const delay = state.scanMode === 'barcode' ? 750 : state.autoInterval;
-      state.autoTimer = setInterval(() => {
-        if (state.activeTab === 'scan' && !state.isScanning && !state.isSheetOpen && state.stream) {
-          performScan(true);
-        }
-      }, delay);
+      if (state.activeTab !== 'scan') return;
+
+      if (state.scanMode === 'barcode') {
+        scheduleNextBarcodeTick();
+      } else if (state.autoScan) {
+        state.autoTimer = setInterval(() => {
+          if (state.activeTab === 'scan' && !state.isScanning && !state.isSheetOpen && state.stream) {
+            performScan(true);
+          }
+        }, state.autoInterval);
+      }
     }
 
+    // ==================== CROP ROI AKURAT SESUAI KOTAK VIEWFINDER ====================
+    function drawReticleCropToCanvas(canvas, maxWidth, padRatio = 0.14) {
+      const video = document.getElementById('cameraVideo');
+      const reticle = document.getElementById('reticle');
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      if (!vw || !vh) return null;
+
+      const vRect = video.getBoundingClientRect();
+      const rRect = reticle.getBoundingClientRect();
+      if (!vRect.width || !vRect.height || !rRect.width || !rRect.height) return null;
+
+      const coverScale = Math.max(vRect.width / vw, vRect.height / vh);
+      const offsetX = (vRect.width - vw * coverScale) / 2;
+      const offsetY = (vRect.height - vh * coverScale) / 2;
+
+      let sx = (rRect.left - vRect.left - offsetX) / coverScale;
+      let sy = (rRect.top - vRect.top - offsetY) / coverScale;
+      let sw = rRect.width / coverScale;
+      let sh = rRect.height / coverScale;
+
+      const padX = sw * padRatio;
+      const padY = sh * padRatio;
+      sx = Math.max(0, sx - padX);
+      sy = Math.max(0, sy - padY);
+      sw = Math.min(vw - sx, sw + padX * 2);
+      sh = Math.min(vh - sy, sh + padY * 2);
+
+      const outScale = Math.min(1, maxWidth / sw);
+      canvas.width = Math.max(160, Math.round(sw * outScale));
+      canvas.height = Math.max(80, Math.round(sh * outScale));
+
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    }
+
+    // ==================== LIVE BARCODE ISBN SUPER CEPAT ====================
+    function scheduleNextBarcodeTick() {
+      stopBarcodeLoop();
+      if (state.activeTab !== 'scan' || state.scanMode !== 'barcode') return;
+
+      state.barcodeLoopTimer = setTimeout(async () => {
+        if (state.activeTab !== 'scan' || state.scanMode !== 'barcode') return;
+
+        if (!state.isSheetOpen && !state.barcodeBusy && state.stream) {
+          state.barcodeBusy = true;
+          try {
+            const code = await detectBarcodeFast();
+            if (code) {
+              const now = Date.now();
+              if (code !== state.lastBarcodeCode || now - state.lastBarcodeAt > 2600) {
+                state.lastBarcodeCode = code;
+                state.lastBarcodeAt = now;
+                handleIsbnLookup(code, true);
+              }
+            }
+          } catch (_) {
+          } finally {
+            state.barcodeBusy = false;
+          }
+        }
+        scheduleNextBarcodeTick();
+      }, 150);
+    }
+
+    async function detectBarcodeFast() {
+      const canvas = document.getElementById('barcodeCanvas');
+      const cropped = drawReticleCropToCanvas(canvas, 680, 0.16);
+      if (!cropped) return null;
+
+      // 1. Native BarcodeDetector (Android Chrome / Edge — super cepat <30ms)
+      if (state.nativeBarcodeDetector) {
+        try {
+          const results = await state.nativeBarcodeDetector.detect(cropped);
+          if (results && results.length > 0) {
+            for (const r of results) {
+              const clean = normalizeIsbn(r.rawValue);
+              if (clean.length === 13 && isValidEan13(clean)) return clean;
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 2. ZXing EAN-13 Reader langsung di canvas (cepat & akurat di iOS Safari)
+      const reader = ensureZxingReader();
+      if (reader && window.ZXing) {
+        try {
+          let source = null;
+          if (ZXing.HTMLCanvasElementLuminanceSource) {
+            source = new ZXing.HTMLCanvasElementLuminanceSource(cropped);
+          } else {
+            const ctx = cropped.getContext('2d', { willReadFrequently: true });
+            const img = ctx.getImageData(0, 0, cropped.width, cropped.height);
+            const data = img.data;
+            const gray = new Uint8ClampedArray(cropped.width * cropped.height);
+            for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+              gray[p] = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
+            }
+            source = new ZXing.RGBLuminanceSource(gray, cropped.width, cropped.height);
+          }
+
+          const bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(source));
+          const res = reader.decode(bitmap, state.zxingHints);
+          const clean = normalizeIsbn(res && res.getText ? res.getText() : '');
+          if (clean.length === 13 && isValidEan13(clean)) return clean;
+        } catch (_) {}
+      }
+
+      return null;
+    }
+
+    // ==================== MANUAL SHUTTER & AI COVER SCAN ====================
     function triggerManualScan() {
       if (!state.isScanning) performScan(false);
     }
 
-    function captureFrameDataUrl(maxWidth = 820, quality = 0.78) {
-      const video = document.getElementById('cameraVideo');
-      if (!video.videoWidth || !video.videoHeight) return null;
-
-      const scale = Math.min(1, maxWidth / video.videoWidth);
-      const canvas = document.getElementById('captureCanvas');
-      canvas.width = Math.round(video.videoWidth * scale);
-      canvas.height = Math.round(video.videoHeight * scale);
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL('image/jpeg', quality);
-    }
-
-    // ==================== SCANNING ====================
     async function performScan(isAuto) {
       const video = document.getElementById('cameraVideo');
       if (!video.videoWidth) {
@@ -1431,14 +1606,14 @@
       try {
         if (state.scanMode === 'barcode') {
           hint.textContent = 'Membaca barcode ISBN...';
-          const code = await detectBarcodeFromVideo(video);
+          const code = await detectBarcodeFast();
           if (code) {
-            handleIsbnLookup(code, isAuto);
+            handleIsbnLookup(code, false);
           } else if (!isAuto) {
             showDetectPopup({
               type: 'warn',
-              title: 'Sudah Dicek • Barcode Tidak Terbaca',
-              subtitle: 'Dekatkan kamera ke garis barcode ISBN dan pastikan fokus.',
+              title: 'Sudah Dicek • Barcode Belum Terbaca',
+              subtitle: 'Jauhkan sedikit HP lalu aktifkan Zoom 2x di kanan atas agar garis barcode tajam.',
               isAuto: false
             });
           }
@@ -1459,36 +1634,8 @@
         shutter.classList.remove('busy');
         hint.textContent = state.scanMode === 'cover'
           ? 'Arahkan kamera belakang ke sampul depan buku'
-          : 'Arahkan ke barcode ISBN di sampul belakang buku';
+          : 'Live aktif • Arahkan barcode ISBN ke kotak (pakai 2x jika jauh)';
       }
-    }
-
-    async function detectBarcodeFromVideo(video) {
-      if ('BarcodeDetector' in window) {
-        try {
-          const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8'] });
-          const results = await detector.detect(video);
-          if (results && results.length > 0 && results[0].rawValue) {
-            return results[0].rawValue;
-          }
-        } catch (_) {}
-      }
-
-      if (window.Quagga) {
-        const dataUrl = captureFrameDataUrl(960, 0.85);
-        if (!dataUrl) return null;
-        return new Promise(resolve => {
-          Quagga.decodeSingle({
-            src: dataUrl,
-            numOfWorkers: 0,
-            inputStream: { size: 800 },
-            decoder: { readers: ['ean_reader'] }
-          }, res => {
-            resolve(res && res.codeResult && res.codeResult.code ? res.codeResult.code : null);
-          });
-        });
-      }
-      return null;
     }
 
     function handleIsbnLookup(rawCode, isAuto = false) {
@@ -1500,13 +1647,15 @@
 
       if (idx !== -1) {
         hideDetectPopup();
+        playBeep(true);
         navigator.vibrate?.(45);
         openBookSheet({ matched: true, bookIndex: idx, sourceLabel: `Barcode ISBN (${rawCode})` });
       } else {
+        playBeep(false);
         showDetectPopup({
           type: 'error',
           title: 'Sudah Dicek • ISBN Tidak Terdaftar',
-          subtitle: `ISBN ${rawCode} tidak ditemukan dalam daftar Spreadsheet.`,
+          subtitle: `ISBN ${rawCode} terbaca, tetapi tidak ada dalam daftar Spreadsheet.`,
           isAuto
         });
       }
@@ -1518,9 +1667,10 @@
     }
 
     async function scanCoverWithAI(isAuto) {
-      const dataUrl = captureFrameDataUrl(760, 0.76);
-      if (!dataUrl) return;
-      const base64 = dataUrl.split(',')[1];
+      const canvas = document.getElementById('captureCanvas');
+      const cropped = drawReticleCropToCanvas(canvas, 760, 0.12);
+      if (!cropped) return;
+      const base64 = cropped.toDataURL('image/jpeg', 0.78).split(',')[1];
 
       const res = await fetch(state.scriptUrl, {
         method: 'POST',
@@ -1536,7 +1686,7 @@
       if (!data.ok) {
         showDetectPopup({
           type: 'error',
-          title: 'Kendala Analisis AI',
+          title: 'Kendala AI Vision',
           subtitle: data.error || 'Gagal menghubungi server Apps Script.',
           isAuto
         });
@@ -1545,6 +1695,7 @@
 
       if (data.matched && data.book) {
         hideDetectPopup();
+        playBeep(true);
         navigator.vibrate?.(45);
         let idx = state.books.findIndex(b => b.key === data.book.key);
         if (idx === -1) {
@@ -1559,12 +1710,11 @@
         return;
       }
 
-      // Buku sudah dicek oleh sistem tetapi tidak terdeteksi atau tidak ada di database
       if (!data.isBook) {
         showDetectPopup({
           type: 'warn',
           title: 'Sudah Dicek • Buku Tidak Terdeteksi',
-          subtitle: 'Sampul belum terlihat jelas. Posisikan penuh dalam bingkai & cukup cahaya.',
+          subtitle: 'Sampul belum terbaca jelas. Posisikan penuh di dalam bingkai & cukup cahaya.',
           isAuto
         });
       } else {
@@ -1654,6 +1804,7 @@
 
     function closeSheet() {
       state.isSheetOpen = false;
+      state.lastBarcodeAt = Date.now();
       document.getElementById('sheetBackdrop').classList.remove('open');
       document.getElementById('resultSheet').classList.remove('open');
     }
@@ -1784,8 +1935,8 @@
       }
 
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-
       const rows = [];
+
       state.books.forEach((b, idx) => {
         if (state.selectedKoli !== 'ALL' && b.koli !== state.selectedKoli) return;
         if (state.statusFilter !== 'ALL' && b.status !== state.statusFilter) return;
@@ -1835,7 +1986,7 @@
     function saveInterval() {
       state.autoInterval = Number(document.getElementById('intervalSelect').value);
       localStorage.setItem('perpus_auto_interval', String(state.autoInterval));
-      manageAutoTimer();
+      manageScanLoops();
       showToast('Interval diperbarui');
     }
   </script>
