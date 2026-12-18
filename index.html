@@ -71,10 +71,7 @@
     }
 
     /* ================= SCANNER VIEW ================= */
-    #view-scan {
-      background: #000;
-      color: #fff;
-    }
+    #view-scan { background: #000; color: #fff; }
 
     .video-stage {
       position: absolute;
@@ -113,13 +110,8 @@
       opacity: 0;
       pointer-events: none;
     }
-    .shutter-flash.fire {
-      animation: flashOut 0.22s ease-out;
-    }
-    @keyframes flashOut {
-      from { opacity: 0.72; }
-      to { opacity: 0; }
-    }
+    .shutter-flash.fire { animation: flashOut 0.22s ease-out; }
+    @keyframes flashOut { from { opacity: 0.72; } to { opacity: 0; } }
 
     .analyzing-pill {
       position: absolute;
@@ -132,7 +124,7 @@
       gap: 11px;
       padding: 12px 16px;
       border-radius: 18px;
-      background: rgba(20, 20, 24, 0.86);
+      background: rgba(20, 20, 24, 0.88);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
       border: 0.8px solid rgba(255, 255, 255, 0.22);
@@ -159,12 +151,7 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .analyzing-text {
-      font-size: 13.5px;
-      font-weight: 600;
-      color: #fff;
-      white-space: nowrap;
-    }
+    .analyzing-text { font-size: 13.5px; font-weight: 600; color: #fff; white-space: nowrap; }
     .cancel-scan-btn {
       border: none;
       background: rgba(255, 59, 48, 0.26);
@@ -175,7 +162,6 @@
       border-radius: 999px;
       cursor: pointer;
     }
-    .cancel-scan-btn:active { transform: scale(0.92); }
 
     .scan-top-hud {
       position: relative;
@@ -184,21 +170,11 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.72), rgba(0,0,0,0));
+      background: linear-gradient(to bottom, rgba(0,0,0,0.74), rgba(0,0,0,0));
     }
 
-    .hud-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .hud-actions {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
+    .hud-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .hud-actions { display: flex; align-items: center; gap: 7px; }
 
     .status-pill {
       display: inline-flex;
@@ -214,13 +190,7 @@
       font-weight: 600;
     }
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--ios-green);
-      box-shadow: 0 0 8px var(--ios-green);
-    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ios-green); box-shadow: 0 0 8px var(--ios-green); }
     .dot.warn { background: var(--ios-orange); box-shadow: 0 0 8px var(--ios-orange); }
     .dot.err { background: var(--ios-red); box-shadow: 0 0 8px var(--ios-red); }
 
@@ -258,16 +228,16 @@
     .seg-dark button {
       border: none;
       background: transparent;
-      color: rgba(255,255,255,0.75);
-      font-size: 13px;
+      color: rgba(255,255,255,0.72);
+      font-size: 12.5px;
       font-weight: 600;
-      padding: 7px 10px;
+      padding: 7.5px 8px;
       border-radius: 9px;
       cursor: pointer;
       transition: all 0.25s var(--spring);
     }
     .seg-dark button.active {
-      background: rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.24);
       color: #fff;
       box-shadow: 0 2px 8px rgba(0,0,0,0.25);
     }
@@ -332,10 +302,7 @@
       opacity: 0;
       top: 10%;
     }
-    .reticle.scanning .scan-laser {
-      opacity: 1;
-      animation: scanSweep 1.3s ease-in-out infinite alternate;
-    }
+    .reticle.scanning .scan-laser { opacity: 1; animation: scanSweep 1.3s ease-in-out infinite alternate; }
     .reticle.barcode-live .scan-laser {
       opacity: 0.9;
       background: linear-gradient(90deg, transparent, #34C759, #5AC8FA, #34C759, transparent);
@@ -343,14 +310,8 @@
       top: 50%;
       animation: barcodePulse 1.2s ease-in-out infinite;
     }
-    @keyframes scanSweep {
-      from { top: 8%; }
-      to { top: 90%; }
-    }
-    @keyframes barcodePulse {
-      0%, 100% { opacity: 0.45; }
-      50% { opacity: 1; }
-    }
+    @keyframes scanSweep { from { top: 8%; } to { top: 90%; } }
+    @keyframes barcodePulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 
     .scan-hint {
       margin-top: 14px;
@@ -389,17 +350,9 @@
       pointer-events: none;
       transition: opacity 0.24s var(--spring), transform 0.3s var(--spring);
     }
-    .detect-popup.show {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-      pointer-events: auto;
-    }
+    .detect-popup.show { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
     .detect-popup.pulse { animation: popupPulse 0.3s var(--spring); }
-    @keyframes popupPulse {
-      0% { transform: scale(0.96); }
-      55% { transform: scale(1.02); }
-      100% { transform: scale(1); }
-    }
+    @keyframes popupPulse { 0% { transform: scale(0.96); } 55% { transform: scale(1.02); } 100% { transform: scale(1); } }
     .detect-popup.warn { border-color: rgba(255, 149, 0, 0.55); }
     .detect-popup.error { border-color: rgba(255, 59, 48, 0.6); }
 
@@ -430,13 +383,7 @@
     .detect-popup.error .dp-icon { background: rgba(255, 59, 48, 0.24); color: #FF6961; }
 
     .dp-body { flex: 1; min-width: 0; }
-    .dp-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 3px;
-    }
+    .dp-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
     .dp-title { font-size: 13px; font-weight: 700; line-height: 1.25; color: #fff; }
     .dp-meta {
       flex: 0 0 auto;
@@ -499,14 +446,11 @@
       gap: 12px;
     }
 
-    .side-control-slot {
-      min-width: 98px;
-      display: flex;
-    }
+    .side-control-slot { min-width: 104px; display: flex; }
     .side-control-slot.right { justify-content: flex-end; }
 
     .mini-pill-btn {
-      padding: 10px 13px;
+      padding: 10px 12px;
       border-radius: 14px;
       border: 0.5px solid rgba(255,255,255,0.22);
       background: var(--glass-dark);
@@ -518,16 +462,12 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      white-space: nowrap;
     }
     .mini-pill-btn:active { transform: scale(0.94); }
 
-    .shutter-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 5px;
-    }
+    .shutter-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; }
     .shutter-outer {
       width: 74px;
       height: 74px;
@@ -549,11 +489,7 @@
       background: #fff;
       transition: background 0.2s, transform 0.2s, border-radius 0.2s;
     }
-    .shutter-outer.busy .shutter-inner {
-      background: #FFD60A;
-      transform: scale(0.7);
-      border-radius: 16px;
-    }
+    .shutter-outer.busy .shutter-inner { background: #FFD60A; transform: scale(0.7); border-radius: 16px; }
 
     /* ================= LIST & SETTINGS VIEWS ================= */
     .ios-header {
@@ -615,23 +551,9 @@
       outline: none;
       user-select: text;
     }
-    .search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--ios-secondary);
-      pointer-events: none;
-    }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ios-secondary); pointer-events: none; }
 
-    .chip-row {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 10px;
-      margin-bottom: 6px;
-      scrollbar-width: none;
-    }
+    .chip-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 6px; scrollbar-width: none; }
     .chip-row::-webkit-scrollbar { display: none; }
     .chip {
       flex: 0 0 auto;
@@ -667,12 +589,7 @@
     }
     .seg-light button.active { background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
 
-    .book-list {
-      background: var(--ios-card);
-      border-radius: 18px;
-      overflow: hidden;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
-    }
+    .book-list { background: var(--ios-card); border-radius: 18px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
     .book-item {
       display: flex;
       align-items: center;
@@ -812,7 +729,7 @@
     .tab-bar.dark-mode .tab-btn { color: rgba(255,255,255,0.62); }
     .tab-bar.dark-mode .tab-btn.active { color: #fff; background: rgba(255,255,255,0.18); }
 
-    /* ================= BOTTOM SHEET ================= */
+    /* ================= BOTTOM SHEET & CANDIDATES ================= */
     .sheet-backdrop {
       position: absolute;
       inset: 0;
@@ -856,18 +773,12 @@
       font-weight: 700;
     }
     .match-badge.ok { background: rgba(52,199,89,0.16); color: #1B8735; }
+    .match-badge.pick { background: rgba(255,149,0,0.16); color: #C97000; }
 
     .koli-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
     .koli-box { background: #F2F2F7; border-radius: 16px; padding: 12px 14px; }
     .koli-box.accent { background: rgba(0, 122, 255, 0.1); }
-    .koli-box-label {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      color: var(--ios-secondary);
-      margin-bottom: 4px;
-    }
+    .koli-box-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ios-secondary); margin-bottom: 4px; }
     .koli-box.accent .koli-box-label { color: var(--ios-blue); }
     .koli-box-val { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
     .koli-box.accent .koli-box-val { color: var(--ios-blue); }
@@ -885,6 +796,47 @@
     .detail-value { font-size: 15.5px; font-weight: 700; line-height: 1.35; margin-top: 2px; }
     .detail-value.sub { font-size: 13.5px; font-weight: 500; color: #48484A; }
     .detail-value.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; }
+
+    .ocr-box {
+      background: #F2F2F7;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      color: #48484A;
+      line-height: 1.4;
+    }
+    .candidate-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .candidate-card {
+      width: 100%;
+      text-align: left;
+      background: #F8F8FA;
+      border: 1px solid rgba(60,60,67,0.12);
+      border-radius: 14px;
+      padding: 12px 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: background 0.15s, transform 0.15s var(--spring);
+    }
+    .candidate-card:active { transform: scale(0.985); background: #EFEFF4; }
+    .cand-score {
+      flex: 0 0 auto;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: rgba(0, 122, 255, 0.12);
+      color: var(--ios-blue);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
     .sheet-actions { display: flex; flex-direction: column; gap: 10px; }
 
     .toast {
@@ -930,7 +882,7 @@
 
       <div id="analyzingPill" class="analyzing-pill">
         <div class="ios-spinner"></div>
-        <span class="analyzing-text">Menganalisis sampul...</span>
+        <span class="analyzing-text">Membaca sampul buku...</span>
         <button class="cancel-scan-btn" onclick="cancelActiveCoverScan()">Batal</button>
       </div>
 
@@ -965,21 +917,22 @@
           </div>
         </div>
 
+        <!-- Barcode ISBN jadi tab pertama (utama), Foto Sampul jadi cadangan -->
         <div class="seg-dark">
-          <button id="modeCoverBtn" class="active" onclick="setScanMode('cover')">Foto Sampul (AI)</button>
-          <button id="modeBarcodeBtn" onclick="setScanMode('barcode')">Barcode ISBN</button>
+          <button id="modeBarcodeBtn" class="active" onclick="setScanMode('barcode')">Barcode ISBN (Utama)</button>
+          <button id="modeCoverBtn" onclick="setScanMode('cover')">Foto Sampul (Cadangan)</button>
         </div>
       </div>
 
       <div class="viewfinder-wrap">
-        <div id="reticle" class="reticle">
+        <div id="reticle" class="reticle barcode-mode barcode-live">
           <span class="corner c-tl"></span>
           <span class="corner c-tr"></span>
           <span class="corner c-bl"></span>
           <span class="corner c-br"></span>
           <div class="scan-laser"></div>
         </div>
-        <div id="scanHint" class="scan-hint">Posisikan sampul di kotak lalu tekan tombol foto</div>
+        <div id="scanHint" class="scan-hint">Live aktif • Arahkan barcode ISBN ke kotak</div>
       </div>
 
       <!-- Mini Pop-up Status Pemeriksaan -->
@@ -991,24 +944,20 @@
             <div id="dpTitle" class="dp-title">Sudah Dicek • Tidak Terdeteksi</div>
             <div id="dpMeta" class="dp-meta">Cek #1 • 00:00:00</div>
           </div>
-          <div id="dpSub" class="dp-sub">Posisikan sampul penuh di dalam kotak lalu foto ulang.</div>
+          <div id="dpSub" class="dp-sub">Arahkan ke barcode ISBN atau gunakan Foto Sampul.</div>
         </div>
         <button class="dp-close" onclick="hideDetectPopup()" aria-label="Tutup">×</button>
       </div>
 
       <div class="scan-controls">
         <div class="side-control-slot">
-          <button id="nativeCamBtn" class="mini-pill-btn" onclick="openNativeCamera()">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-              <circle cx="12" cy="13" r="4"></circle>
-            </svg>
-            <span>Kamera HP</span>
+          <button id="leftActionBtn" class="mini-pill-btn" onclick="handleLeftAction()">
+            <span id="leftActionText">Sampul (AI)</span>
           </button>
         </div>
 
         <div class="shutter-wrap">
-          <button id="shutterBtn" class="shutter-outer" onclick="triggerManualScan()" aria-label="Ambil Foto Sampul">
+          <button id="shutterBtn" class="shutter-outer" onclick="triggerManualScan()" aria-label="Pindai Buku">
             <div class="shutter-inner"></div>
           </button>
         </div>
@@ -1144,7 +1093,7 @@
     const state = {
       scriptUrl: getInitialUrl(),
       activeTab: 'scan',
-      scanMode: 'cover', // 'cover' (capture manual) | 'barcode' (live cepat)
+      scanMode: 'barcode', // Barcode ISBN sebagai mode UTAMA
       isScanning: false,
       isSheetOpen: false,
       cameraStarting: false,
@@ -1162,6 +1111,7 @@
       activeFetchController: null,
       scanCheckCount: 0,
       books: [],
+      pendingCandidates: [],
       selectedKoli: 'ALL',
       statusFilter: 'ALL',
       connected: false,
@@ -1173,6 +1123,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('scriptUrlInput').value = state.scriptUrl;
       initBarcodeEngines();
+      setScanMode('barcode');
       loadBooks(false);
       startCamera(false);
     });
@@ -1480,19 +1431,31 @@
       state.scanMode = mode;
       hideDetectPopup();
 
-      document.getElementById('modeCoverBtn').classList.toggle('active', mode === 'cover');
       document.getElementById('modeBarcodeBtn').classList.toggle('active', mode === 'barcode');
+      document.getElementById('modeCoverBtn').classList.toggle('active', mode === 'cover');
 
       const reticle = document.getElementById('reticle');
       reticle.classList.toggle('barcode-mode', mode === 'barcode');
       reticle.classList.toggle('barcode-live', mode === 'barcode');
 
-      document.getElementById('nativeCamBtn').style.visibility = mode === 'cover' ? 'visible' : 'hidden';
-      document.getElementById('scanHint').textContent = mode === 'cover'
-        ? 'Posisikan sampul di kotak lalu tekan tombol foto'
-        : 'Live aktif • Arahkan barcode ISBN ke kotak';
+      const leftText = document.getElementById('leftActionText');
+      if (mode === 'barcode') {
+        leftText.textContent = 'Sampul (AI)';
+        document.getElementById('scanHint').textContent = 'Live aktif • Arahkan barcode ISBN ke kotak';
+      } else {
+        leftText.textContent = 'Kamera HP';
+        document.getElementById('scanHint').textContent = 'Posisikan judul sampul di kotak lalu tekan foto';
+      }
 
       manageBarcodeLoop();
+    }
+
+    function handleLeftAction() {
+      if (state.scanMode === 'barcode') {
+        setScanMode('cover');
+      } else {
+        openNativeCamera();
+      }
     }
 
     function stopBarcodeLoop() {
@@ -1510,7 +1473,7 @@
     }
 
     // ==================== CROP ROI SESUAI KOTAK ====================
-    function drawReticleCropToCanvas(canvas, maxWidth, padRatio = 0.12) {
+    function drawReticleCropToCanvas(canvas, maxWidth, padRatio = 0.16) {
       const video = document.getElementById('cameraVideo');
       const reticle = document.getElementById('reticle');
       const vw = video.videoWidth;
@@ -1554,10 +1517,10 @@
       tmp.width = Math.round(video.videoWidth * scale);
       tmp.height = Math.round(video.videoHeight * scale);
       tmp.getContext('2d').drawImage(video, 0, 0, tmp.width, tmp.height);
-      return tmp.toDataURL('image/jpeg', 0.72);
+      return tmp.toDataURL('image/jpeg', 0.76);
     }
 
-    // ==================== LIVE BARCODE ISBN CEPAT ====================
+    // ==================== LIVE BARCODE ISBN (UTAMA) ====================
     function scheduleNextBarcodeTick() {
       stopBarcodeLoop();
       if (state.activeTab !== 'scan' || state.scanMode !== 'barcode') return;
@@ -1630,10 +1593,9 @@
       return null;
     }
 
-    // ==================== CAPTURE FOTO SAMPUL (MANUAL) ====================
+    // ==================== CAPTURE FOTO SAMPUL (CADANGAN) ====================
     function triggerManualScan() {
       if (state.isScanning) return;
-
       if (state.scanMode === 'barcode') {
         scanBarcodeOnce();
       } else {
@@ -1649,7 +1611,7 @@
         showDetectPopup({
           type: 'warn',
           title: 'Sudah Dicek • Barcode Belum Terbaca',
-          subtitle: 'Jauhkan sedikit HP lalu aktifkan Zoom 2x di kanan atas agar garis barcode tajam.'
+          subtitle: 'Coba Zoom 2x di kanan atas, atau ketuk "Sampul (AI)" di kiri bawah jika barcode rusak.'
         });
       }
     }
@@ -1669,13 +1631,13 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.getElementById('captureCanvas');
-          const maxW = 540;
+          const maxW = 1024;
           const scale = Math.min(1, maxW / img.width);
-          canvas.width = Math.max(160, Math.round(img.width * scale));
-          canvas.height = Math.max(160, Math.round(img.height * scale));
+          canvas.width = Math.max(240, Math.round(img.width * scale));
+          canvas.height = Math.max(240, Math.round(img.height * scale));
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
 
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
           setFreezePreview(dataUrl, true);
           sendCoverToAI(dataUrl.split(',')[1], dataUrl);
         };
@@ -1699,19 +1661,18 @@
       fireShutterFlash();
       navigator.vibrate?.(20);
 
-      // Bekukan tampilan layar penuh agar tangan user bisa langsung rileks
       const fullPreview = captureFullFrameDataUrl();
       if (fullPreview) setFreezePreview(fullPreview, false);
 
-      // Crop khusus kotak sampul dan perkecil ke 540px (upload cepat & tetap terbaca tajam)
+      // Resolusi 960px kualitas 0.82 agar teks judul & penulis tetap tajam dibaca AI
       const canvas = document.getElementById('captureCanvas');
-      const cropped = drawReticleCropToCanvas(canvas, 540, 0.1);
+      const cropped = drawReticleCropToCanvas(canvas, 960, 0.16);
       if (!cropped) {
         setFreezePreview(null);
         return;
       }
 
-      const croppedDataUrl = cropped.toDataURL('image/jpeg', 0.68);
+      const croppedDataUrl = cropped.toDataURL('image/jpeg', 0.82);
       const base64 = croppedDataUrl.split(',')[1];
       sendCoverToAI(base64, croppedDataUrl);
     }
@@ -1725,6 +1686,15 @@
       setAnalyzingUI(false);
       setFreezePreview(null);
       showToast('Foto dibatalkan, silakan foto ulang');
+    }
+
+    function findOrInsertBookIndex(bookObj) {
+      let idx = state.books.findIndex(b => b.key === bookObj.key);
+      if (idx === -1) {
+        state.books.push(bookObj);
+        idx = state.books.length - 1;
+      }
+      return idx;
     }
 
     async function sendCoverToAI(base64, thumbDataUrl) {
@@ -1758,15 +1728,12 @@
           return;
         }
 
+        // 1. Cocok langsung (akurasi tinggi)
         if (data.matched && data.book) {
           hideDetectPopup();
           playBeep(true);
           navigator.vibrate?.(45);
-          let idx = state.books.findIndex(b => b.key === data.book.key);
-          if (idx === -1) {
-            state.books.push(data.book);
-            idx = state.books.length - 1;
-          }
+          const idx = findOrInsertBookIndex(data.book);
           openBookSheet({
             matched: true,
             bookIndex: idx,
@@ -1775,17 +1742,27 @@
           return;
         }
 
+        // 2. Ada kandidat mirip -> tampilkan pilihan cepat 1 ketuk
+        if (Array.isArray(data.candidates) && data.candidates.length > 0) {
+          hideDetectPopup();
+          playBeep(true);
+          navigator.vibrate?.(30);
+          openCandidatesSheet(data.detectedTitle || '', data.candidates);
+          return;
+        }
+
+        // 3. Tidak terbaca atau benar-benar tidak ada di database
         if (!data.isBook) {
           showDetectPopup({
             type: 'warn',
-            title: 'Sudah Dicek • Buku Tidak Terdeteksi',
-            subtitle: 'Foto kurang jelas atau bukan sampul buku. Silakan foto ulang.',
+            title: 'Sudah Dicek • Sampul Kurang Jelas',
+            subtitle: 'Coba foto lebih dekat atau gunakan tombol "Kamera HP" di kiri bawah agar autofokus tajam.',
             thumbUrl: thumbDataUrl
           });
         } else {
           const subText = data.detectedTitle
-            ? `Terbaca "${data.detectedTitle}" — tidak ada di daftar Spreadsheet.`
-            : (data.reason || 'Judul pada sampul tidak cocok dengan data di Spreadsheet.');
+            ? `Terbaca "${data.detectedTitle}" — tidak ditemukan di Spreadsheet.`
+            : 'Judul di sampul tidak cocok dengan data di Spreadsheet.';
           showDetectPopup({
             type: 'error',
             title: 'Sudah Dicek • Tidak Ada di Database',
@@ -1836,7 +1813,83 @@
       if (input && input.trim()) handleIsbnLookup(input.trim());
     }
 
-    // ==================== BOTTOM SHEET ====================
+    // ==================== BOTTOM SHEET (DETAIL & KANDIDAT) ====================
+    function openCandidatesSheet(detectedTitle, candidates) {
+      state.isSheetOpen = true;
+      state.pendingCandidates = candidates;
+      hideDetectPopup();
+
+      const content = document.getElementById('sheetContent');
+      const itemsHtml = candidates.map((c, i) => {
+        const b = c.book;
+        const isAda = b.status === 'ADA';
+        return `
+          <button class="candidate-card" onclick="selectCandidate(${i})">
+            <div style="min-width:0;flex:1">
+              <div class="book-meta-top">
+                <span class="koli-tag">KOLI ${escapeHtml(b.koli || '-')}</span>
+                <span class="urut-tag">No. ${escapeHtml(b.noUrut || '-')}</span>
+                ${isAda ? `<span class="qty-tag" style="background:rgba(52,199,89,0.16);color:#1D8A38">✓ Ada</span>` : ''}
+              </div>
+              <div class="book-title" style="font-size:14px">${escapeHtml(b.judul)}</div>
+              ${b.penulis ? `<div class="book-author" style="margin-bottom:0">${escapeHtml(b.penulis)}</div>` : ''}
+            </div>
+            <span class="cand-score">${c.score}%</span>
+          </button>
+        `;
+      }).join('');
+
+      const cleanQuery = (detectedTitle || '').split('—')[0].trim();
+
+      content.innerHTML = `
+        <div class="sheet-badge-row">
+          <span class="match-badge pick">⚡ Pilih Buku yang Cocok</span>
+          <span style="font-size:12px;color:var(--ios-secondary);font-weight:600">${candidates.length} kandidat</span>
+        </div>
+
+        ${detectedTitle ? `
+          <div class="ocr-box">
+            <b>Terbaca di sampul:</b> ${escapeHtml(detectedTitle)}
+          </div>
+        ` : ''}
+
+        <div class="candidate-list">${itemsHtml}</div>
+
+        <div class="sheet-actions">
+          ${cleanQuery ? `
+            <button class="ios-primary-btn" onclick="searchFromDetectedTitle('${escapeHtml(cleanQuery).replace(/'/g, "\\'")}')">
+              Cari Manual di Daftar Koli
+            </button>
+          ` : ''}
+          <button class="ios-primary-btn secondary" onclick="closeSheet()">Foto Ulang</button>
+        </div>
+      `;
+
+      document.getElementById('sheetBackdrop').classList.add('open');
+      document.getElementById('resultSheet').classList.add('open');
+    }
+
+    function selectCandidate(candIdx) {
+      const item = state.pendingCandidates[candIdx];
+      if (!item || !item.book) return;
+      const idx = findOrInsertBookIndex(item.book);
+      openBookSheet({
+        matched: true,
+        bookIndex: idx,
+        sourceLabel: `Dipilih dari Foto Sampul (${item.score}%)`
+      });
+    }
+
+    function searchFromDetectedTitle(titleText) {
+      closeSheet();
+      const shortWords = String(titleText || '').trim().split(/\s+/).slice(0, 3).join(' ');
+      document.getElementById('searchInput').value = shortWords;
+      state.selectedKoli = 'ALL';
+      state.statusFilter = 'ALL';
+      switchTab('list');
+      showToast('Menampilkan hasil pencarian judul');
+    }
+
     function openBookSheet(info) {
       state.isSheetOpen = true;
       hideDetectPopup();
